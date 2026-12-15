@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn() && userExists() && userData().active == true;
+    }
+
+    function hasRole(roles) {
+      return isActiveUser() && userData().role in roles;
+    }
+
+    // Usuários: o próprio usuário pode ler seu perfil; ADMIN gerencia todos;
+    // bootstrap inicial permitido para o próprio UID
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || hasRole(['ADMIN']));
+      allow create: if isSignedIn() && (request.auth.uid == userId || hasRole(['ADMIN']));
+      allow update, delete: if hasRole(['ADMIN']);
+    }
+
+    // Técnicos, Ausências, Feriados e Escalas:
+    // Leitura para qualquer usuário ativo; escrita apenas ADMIN e GESTOR
+    match /technicians/{id} {
+      allow read: if isActiveUser();
+      allow write: if hasRole(['ADMIN', 'GESTOR']);
+    }
+
+    match /absences/{id} {
+      allow read: if isActiveUser();
+      allow write: if hasRole(['ADMIN', 'GESTOR']);
+    }
+
+    match /holidays/{id} {
+      allow read: if isActiveUser();
+      allow write: if hasRole(['ADMIN', 'GESTOR']);
+    }
+
+    match /scheduleWeeks/{id} {
+      allow read: if isActiveUser();
+      allow write: if hasRole(['ADMIN', 'GESTOR']);
+    }
+  }
+}
