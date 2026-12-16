@@ -11,23 +11,18 @@ import {
   Lock,
   ShieldCheck,
   User,
-  UserPlus,
 } from 'lucide-react';
 import logoImg from '../assets/logo.png';
 import { useAuthStore } from '../stores';
 
 export const LoginScreen: React.FC = () => {
-  const { login, bootstrapAdmin, hasUsers, firebaseReady } = useAuthStore();
+  const { login, firebaseReady } = useAuthStore();
 
-  const [mode, setMode] = useState<'login' | 'bootstrap'>('login');
-  const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const showBootstrapOption = firebaseReady;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,11 +33,7 @@ export const LoginScreen: React.FC = () => {
     }
     setLoading(true);
     try {
-      if (mode === 'bootstrap') {
-        await bootstrapAdmin(name || 'Administrador', username.trim(), password);
-      } else {
-        await login(username.trim(), password);
-      }
+      await login(username.trim(), password);
     } catch (err: any) {
       setError(err?.message || 'Falha ao realizar login.');
     } finally {
@@ -108,12 +99,10 @@ export const LoginScreen: React.FC = () => {
 
           <div className="mb-7">
             <h2 className="text-2xl font-bold text-[#0B1F3A] tracking-tight">
-              {mode === 'bootstrap' ? 'Primeiro Administrador' : 'Acessar plataforma'}
+              Acessar plataforma
             </h2>
             <p className="text-sm text-slate-500 mt-1">
-              {mode === 'bootstrap'
-                ? 'Cadastre a conta inicial de administrador para começar.'
-                : 'Entre com suas credenciais cadastradas pelo administrador.'}
+              Entre com suas credenciais cadastradas pelo administrador.
             </p>
           </div>
 
@@ -124,22 +113,6 @@ export const LoginScreen: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'bootstrap' && (
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Nome Completo
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Digite seu nome"
-                  required
-                  className="w-full px-4 py-2.5 rounded-xl border border-blue-200/80 bg-[#F7FAFF] text-sm text-[#0B1F3A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition"
-                />
-              </div>
-            )}
-
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                 Usuário
@@ -169,7 +142,7 @@ export const LoginScreen: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  autoComplete={mode === 'bootstrap' ? 'new-password' : 'current-password'}
+                  autoComplete="current-password"
                   required
                   className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-blue-200/80 bg-[#F7FAFF] text-sm text-[#0B1F3A] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition"
                 />
@@ -191,11 +164,6 @@ export const LoginScreen: React.FC = () => {
             >
               {loading ? (
                 'Entrando...'
-              ) : mode === 'bootstrap' ? (
-                <>
-                  Criar Administrador e Entrar
-                  <ArrowRight className="w-4 h-4" />
-                </>
               ) : (
                 <>
                   Entrar no Kronos
@@ -205,22 +173,7 @@ export const LoginScreen: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
-            <div>
-              {showBootstrapOption && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError('');
-                    setMode((m) => (m === 'login' ? 'bootstrap' : 'login'));
-                  }}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  {mode === 'login' ? 'Primeiro acesso? Criar Admin' : 'Voltar ao login'}
-                </button>
-              )}
-            </div>
+          <div className="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-end">
             <span className="font-mono text-[11px] text-blue-600/80 bg-blue-50 px-2 py-0.5 rounded-md">
               v2.0 • Auth RBAC
             </span>

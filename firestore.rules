@@ -21,12 +21,9 @@ service cloud.firestore {
       return isActiveUser() && userData().role in roles;
     }
 
-    // Usuários: o próprio usuário pode ler seu perfil; ADMIN gerencia todos;
-    // bootstrap inicial permitido para o próprio UID
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || hasRole(['ADMIN']));
-      allow create: if isSignedIn() && (request.auth.uid == userId || hasRole(['ADMIN']));
-      allow update, delete: if hasRole(['ADMIN']);
+      allow create, update, delete: if hasRole(['ADMIN']);
     }
 
     // Técnicos, Ausências, Feriados e Escalas:
