@@ -98,21 +98,25 @@ function validateDayCoverageAndSkill(
     );
   }
 
-  const solo1 = findSoloLevel1Slots(
-    matrizShifts.map((s) => ({
-      ...s,
-      skillLevel: techMap.get(s.technicianId)?.skillLevel ?? SkillLevel.NIVEL_2,
-      technicianName: techMap.get(s.technicianId)?.name,
-    })),
-    startMin,
-    endMin
-  );
-  if (solo1.slots.length > 0) {
-    throw new Error(
-      `Alteração bloqueada pela regra de nível técnico: ${solo1.names.join(
-        ', '
-      )} (Nível 1) não pode ficar sozinho em ${date} (${formatUncoveredRanges(solo1.slots)}).`
+  // Regra de Nível 1 não ficar sozinho aplica-se apenas a dias úteis normais (não plantões/feriados)
+  const isNormalWeekday = dayOfWeek >= 1 && dayOfWeek <= 5 && !hol;
+  if (isNormalWeekday) {
+    const solo1 = findSoloLevel1Slots(
+      matrizShifts.map((s) => ({
+        ...s,
+        skillLevel: techMap.get(s.technicianId)?.skillLevel ?? SkillLevel.NIVEL_2,
+        technicianName: techMap.get(s.technicianId)?.name,
+      })),
+      startMin,
+      endMin
     );
+    if (solo1.slots.length > 0) {
+      throw new Error(
+        `Alteração bloqueada pela regra de nível técnico: ${solo1.names.join(
+          ', '
+        )} (Nível 1) não pode ficar sozinho em ${date} (${formatUncoveredRanges(solo1.slots)}).`
+      );
+    }
   }
 }
 
@@ -403,11 +407,6 @@ export const scheduleService = {
 
     // 1. REGRA AUTOMÁTICA DE DOMINGO: 08:00-14:00, Seg-Qui 9h + 1h almoço, Sex/Sáb Folga, retira anterior
     if (target.dayOfWeek === 0 && nextStatus === ShiftStatus.PLANTAO_DOM) {
-      if (targetTech.skillLevel === SkillLevel.NIVEL_1) {
-        throw new Error(
-          `${targetTech.name} é Nível 1 e não pode ficar sozinho no plantão de Domingo.`
-        );
-      }
       if (!targetTech.sundayEligible) {
         throw new Error(`${targetTech.name} não está elegível para plantão de Domingo.`);
       }
@@ -438,12 +437,6 @@ export const scheduleService = {
 
     // 2. REGRA AUTOMÁTICA DE SÁBADO: sempre 2 técnicos (07h-17h folga Qua / 08h-18h folga Qui)
     if (target.dayOfWeek === 6 && nextStatus === ShiftStatus.PLANTAO_SAB) {
-      if (targetTech.skillLevel === SkillLevel.NIVEL_1) {
-        throw new Error(
-          `${targetTech.name} é Nível 1 e não pode assumir plantão de Sábado (janelas solo 07h–08h / 17h–18h).`
-        );
-      }
-
       const currentSatShifts = week.shifts.filter(
         (s) =>
           s.dayOfWeek === 6 &&
@@ -685,9 +678,6 @@ export const scheduleService = {
     for (const id of [satTech1Id, satTech2Id, sunTechId]) {
       const t = techMap.get(id);
       if (!t) throw new Error('Técnico selecionado não encontrado.');
-      if (t.skillLevel === SkillLevel.NIVEL_1) {
-        throw new Error(`${t.name} é Nível 1 e não pode ser escalado para plantão de fim de semana.`);
-      }
     }
     const sunTech = techMap.get(sunTechId)!;
     if (!sunTech.sundayEligible) {

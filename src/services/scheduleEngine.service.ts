@@ -204,16 +204,22 @@ export function guaranteeWeekFullCoverage(
       }
     }
 
-    // 3. Escalonar almoços para resolver lacunas ou Nível 1 sozinho
+    // 3. Escalonar almoços para resolver lacunas (ou Nível 1 sozinho apenas em dias úteis normais)
+    const isNormalWeekday = d.dayOfWeek >= 1 && d.dayOfWeek <= 5 && !isHoliday;
     let safety = 0;
     while (safety < 14) {
       safety++;
       uncovered = findUncoveredSlots(dayMatrizShifts, startMin, endMin);
-      const enriched = dayMatrizShifts.map((s) => ({
-        ...s,
-        skillLevel: getSkill(s.technicianId),
-      }));
-      const solo1 = findSoloLevel1Slots(enriched, startMin, endMin);
+      const solo1 = isNormalWeekday
+        ? findSoloLevel1Slots(
+            dayMatrizShifts.map((s) => ({
+              ...s,
+              skillLevel: getSkill(s.technicianId),
+            })),
+            startMin,
+            endMin
+          )
+        : { slots: [], names: [] };
       const problemSlots = uncovered.length > 0 ? uncovered : solo1.slots;
       if (problemSlots.length === 0) break;
 
@@ -248,11 +254,13 @@ export function guaranteeWeekFullCoverage(
           techShift.lunchEnd = minutesToTime(newLe);
 
           const nextUnc = findUncoveredSlots(dayMatrizShifts, startMin, endMin);
-          const nextSolo1 = findSoloLevel1Slots(
-            dayMatrizShifts.map((s) => ({ ...s, skillLevel: getSkill(s.technicianId) })),
-            startMin,
-            endMin
-          );
+          const nextSolo1 = isNormalWeekday
+            ? findSoloLevel1Slots(
+                dayMatrizShifts.map((s) => ({ ...s, skillLevel: getSkill(s.technicianId) })),
+                startMin,
+                endMin
+              )
+            : { slots: [], names: [] };
           const score = nextUnc.length * 10 + nextSolo1.slots.length;
           if (score < bestScore) {
             bestScore = score;
@@ -304,21 +312,23 @@ export function guaranteeWeekFullCoverage(
       );
     }
 
-    const finalSolo1 = findSoloLevel1Slots(
-      dayMatrizShifts.map((s) => ({
-        ...s,
-        skillLevel: getSkill(s.technicianId),
-        technicianName: techById.get(s.technicianId)?.name,
-      })),
-      startMin,
-      endMin
-    );
-    if (finalSolo1.slots.length > 0) {
-      throw new Error(
-        `Regra de nível técnico: em ${d.date}, ${finalSolo1.names.join(', ')} (Nível 1) ficaria sozinho em ${formatUncoveredRanges(
-          finalSolo1.slots
-        )}.`
+    if (isNormalWeekday) {
+      const finalSolo1 = findSoloLevel1Slots(
+        dayMatrizShifts.map((s) => ({
+          ...s,
+          skillLevel: getSkill(s.technicianId),
+          technicianName: techById.get(s.technicianId)?.name,
+        })),
+        startMin,
+        endMin
       );
+      if (finalSolo1.slots.length > 0) {
+        throw new Error(
+          `Regra de nível técnico: em ${d.date}, ${finalSolo1.names.join(', ')} (Nível 1) ficaria sozinho em ${formatUncoveredRanges(
+            finalSolo1.slots
+          )}.`
+        );
+      }
     }
   }
 }
@@ -357,9 +367,9 @@ export const scheduleEngineService = {
       const satDate = w.dates[5].date;
       const sunDate = w.dates[6].date;
 
-      // 1. Domingo (prioriza Nível 3, fallback Nível 2, nunca Nível 1, nunca inelegível/férias)
+      // 1. Domingo (prioriza Nível 3, fallback demais elegíveis; sem bloqueio de Nível 1)
       const eligibleSun = matrizTechs.filter(
-        (t) => t.sundayEligible && !isAbsentOn(t.id, sunDate) && t.skillLevel >= SkillLevel.NIVEL_2
+        (t) => t.sundayEligible && !isAbsentOn(t.id, sunDate)
       );
       const lvl3Sun = eligibleSun.filter((t) => t.skillLevel === SkillLevel.NIVEL_3);
       const sunPool = lvl3Sun.length > 0 ? lvl3Sun : eligibleSun;
@@ -378,14 +388,9 @@ export const scheduleEngineService = {
         st.lastWeekendIdx = wIdx;
       }
 
-      // 2. Sábado (2 técnicos, exclui domingo, férias e Nível 1)
+      // 2. Sábado (2 técnicos, exclui domingo e férias; sem bloqueio de Nível 1)
       const satCandidates = matrizTechs
-        .filter(
-          (t) =>
-            t.id !== sundayTech?.id &&
-            !isAbsentOn(t.id, satDate) &&
-            t.skillLevel >= SkillLevel.NIVEL_2
-        )
+        .filter((t) => t.id !== sundayTech?.id && !isAbsentOn(t.id, satDate))
         .sort((a, b) => {
           const sa = stats.get(a.id)!;
           const sb = stats.get(b.id)!;
@@ -433,7 +438,7 @@ export const scheduleEngineService = {
         }
 
         const holCandidates = matrizTechs
-          .filter((t) => !isAbsentOn(t.id, d.date) && t.skillLevel >= SkillLevel.NIVEL_2)
+          .filter((t) => !isAbsentOn(t.id, d.date))
           .sort((a, b) => {
             const sa = stats.get(a.id)!;
             const sb = stats.get(b.id)!;

@@ -158,7 +158,7 @@ export const technicianService = {
       baseLunchEnd: input.baseLunchEnd || '13:00',
       baseEndTime: input.baseEndTime || '17:30',
       skillLevel: input.skillLevel,
-      sundayEligible: input.skillLevel === SkillLevel.NIVEL_1 ? false : input.sundayEligible,
+      sundayEligible: input.sundayEligible,
       active: true,
       createdAt: new Date().toISOString(),
     };
@@ -173,9 +173,8 @@ export const technicianService = {
     if (input.team !== undefined) payload.team = input.team;
     if (input.skillLevel !== undefined) {
       payload.skillLevel = input.skillLevel;
-      if (input.skillLevel === SkillLevel.NIVEL_1) payload.sundayEligible = false;
     }
-    if (input.sundayEligible !== undefined && input.skillLevel !== SkillLevel.NIVEL_1) {
+    if (input.sundayEligible !== undefined) {
       payload.sundayEligible = input.sundayEligible;
     }
     if (input.active !== undefined) payload.active = input.active;

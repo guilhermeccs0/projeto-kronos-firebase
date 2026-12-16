@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarCheck, X } from 'lucide-react';
-import { ShiftStatus, SkillLevel, TeamType } from '../enums';
+import { ShiftStatus, TeamType } from '../enums';
 import { IScheduleWeek } from '../interfaces';
 import { useKronosStore } from '../stores';
 
@@ -30,9 +30,7 @@ export const EditWeekOnCallModal: React.FC<Props> = ({ week, onClose }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const eligibleSat = technicians.filter(
-    (t) => t.active && t.team === TeamType.MATRIZ && t.skillLevel >= SkillLevel.NIVEL_2
-  );
+  const eligibleSat = technicians.filter((t) => t.active && t.team === TeamType.MATRIZ);
   const eligibleSun = eligibleSat.filter((t) => t.sundayEligible);
 
   const handleSubmit = async (e: React.FormEvent) => {
