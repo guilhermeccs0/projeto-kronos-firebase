@@ -7,7 +7,6 @@ import { formatDateBR } from '../utils/time.utils';
 
 export const HolidaysTab: React.FC = () => {
   const {
-    year,
     holidays,
     technicians,
     absences,
@@ -17,6 +16,8 @@ export const HolidaysTab: React.FC = () => {
     importNationalHolidays,
     importingHolidays,
   } = useKronosStore();
+
+  const [importYear, setImportYear] = useState<number>(2027);
 
   // Form de novo feriado
   const [date, setDate] = useState('');
@@ -153,14 +154,28 @@ export const HolidaysTab: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => importNationalHolidays(year)}
-          disabled={importingHolidays}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-sm font-semibold transition disabled:opacity-50"
-        >
-          <DownloadCloud className="w-4 h-4" />
-          {importingHolidays ? 'Importando...' : `Importar Feriados BR (${year})`}
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            value={importYear}
+            onChange={(e) => setImportYear(Number(e.target.value))}
+            className="px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+            title="Ano para importar feriados nacionais"
+          >
+            {[2026, 2027, 2028, 2029, 2030].map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => importNationalHolidays(importYear)}
+            disabled={importingHolidays}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-sm font-semibold transition disabled:opacity-50"
+          >
+            <DownloadCloud className="w-4 h-4" />
+            {importingHolidays ? 'Importando...' : `Importar Feriados BR (${importYear})`}
+          </button>
+        </div>
       </div>
 
       {/* Formulário de Novo Feriado */}
