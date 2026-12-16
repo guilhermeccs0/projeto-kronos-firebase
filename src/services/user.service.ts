@@ -1,4 +1,8 @@
-import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -57,7 +61,35 @@ export const userService = {
       return profile;
     } catch (err: any) {
       if (err?.code === 'auth/email-already-in-use') {
-        throw new Error('Já existe um usuário cadastrado com este login.');
+        // Verifica se o perfil já existe no Firestore ou se é um usuário órfão no Firebase Auth
+        const existingProfiles = await this.list();
+        const existsInDb = existingProfiles.some(
+          (u) => u.email.toLowerCase() === email.toLowerCase() || u.username === username
+        );
+        if (existsInDb) {
+          throw new Error('Já existe um usuário cadastrado com este login.');
+        }
+
+        // Tenta recuperar automaticamente caso a senha informada seja a mesma cadastrada antes
+        try {
+          const cred = await signInWithEmailAndPassword(secondaryAuth, email, input.password);
+          const recovered: IUserProfile = {
+            uid: cred.user.uid,
+            email,
+            username,
+            name,
+            role: input.role,
+            active: true,
+            createdAt: new Date().toISOString(),
+          };
+          await setDoc(doc(db, USERS_COL, cred.user.uid), recovered);
+          await signOut(secondaryAuth);
+          return recovered;
+        } catch {
+          throw new Error(
+            `O login "${username}" já existe no Firebase Authentication sem perfil ativo. Informe a mesma senha usada anteriormente para reativá-lo ou exclua "${email}" em Firebase Console → Authentication → Users.`
+          );
+        }
       }
       throw new Error(err?.message || 'Erro ao criar usuário.');
     }
