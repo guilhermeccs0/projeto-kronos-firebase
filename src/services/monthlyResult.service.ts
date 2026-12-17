@@ -17,6 +17,17 @@ import { MONTH_NAMES } from '../utils/time.utils';
 
 const RESULTS_COL = 'monthlyResults';
 
+const DEFAULT_N2_NAMES = new Set(['ELIZANGELA', 'KELTON', 'WLADIMIR']);
+
+export function getDefaultRoleTierByName(name: string): TechnicianRoleTier {
+  const normalized = name
+    .trim()
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return DEFAULT_N2_NAMES.has(normalized) ? 'N2' : 'N1';
+}
+
 export const DEFAULT_TEAM_CRITERIA: ITeamCriterion[] = [
   { id: 'chamadas', name: 'Chamadas não atendidas', score: 20, maxScore: 20 },
   { id: 'satisfacao', name: 'Satisfação do cliente', score: 40, maxScore: 40 },
@@ -133,7 +144,7 @@ export function createDefaultMonthlyResult(
   const individuals: IMonthlyIndividualResult[] = baseList.map((t) => ({
     technicianId: t.id,
     technicianName: t.name,
-    tier: prevTierMap.get(t.id) || 'N1',
+    tier: prevTierMap.get(t.id) || getDefaultRoleTierByName(t.name),
     points: 10,
     positiveEvaluations: 0,
     obs: 'Atingiu 100%',

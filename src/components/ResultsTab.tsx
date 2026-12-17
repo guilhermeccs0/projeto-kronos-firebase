@@ -32,6 +32,7 @@ import {
   DEFAULT_TEAM_CRITERIA,
   drawRaffleWinners,
   exportService,
+  getDefaultRoleTierByName,
   getTeamMaxScore,
   getTeamTotalScore,
 } from '../services';
@@ -174,7 +175,7 @@ export const ResultsTab: React.FC = () => {
         {
           technicianId: tech.id,
           technicianName: tech.name,
-          tier: 'N1',
+          tier: getDefaultRoleTierByName(tech.name),
           points: 10,
           positiveEvaluations: 0,
           obs: 'Atingiu 100%',
