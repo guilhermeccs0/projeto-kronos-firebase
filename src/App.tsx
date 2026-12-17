@@ -180,7 +180,7 @@ export function App() {
       <aside className="w-60 bg-[#0B1E3D] text-white flex flex-col justify-between shrink-0 sticky top-0 h-screen border-r border-white/5">
         <div>
           <div className="px-5 py-6 border-b border-white/10 flex flex-col items-center">
-            <img src={kronosLogo} alt="Kronos — Gestão de Escalas" className="w-full max-w-[175px] h-auto object-contain" />
+            <img src={kronosLogo} alt="Kronos — Gestão de Equipe e Resultados" className="w-full max-w-[175px] h-auto object-contain" />
           </div>
 
           <nav className="p-3 space-y-1">

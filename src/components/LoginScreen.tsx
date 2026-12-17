@@ -59,7 +59,7 @@ export const LoginScreen: React.FC = () => {
             <div className="mb-8">
               <img
                 src={logoImg}
-                alt="Kronos — Gestão de Escalas"
+                alt="Kronos — Gestão de Equipe e Resultados"
                 className="w-full max-w-[300px] h-auto object-contain select-none drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]"
               />
             </div>
