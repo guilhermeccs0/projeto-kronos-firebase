@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  Calendar,
+  BarChart3,
   CalendarDays,
-  CheckCircle2,
   Clock,
   Eye,
   EyeOff,
+  Gift,
   Lock,
   ShieldCheck,
+  Trophy,
   User,
 } from 'lucide-react';
 import logoImg from '../assets/logo.png';
@@ -67,19 +68,23 @@ export const LoginScreen: React.FC = () => {
             <div className="space-y-3 text-xs text-blue-100/85">
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-sky-300 shrink-0" />
-                <span>Controle completo de turnos</span>
+                <span>Controle completo de turnos e cobertura</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <CalendarDays className="w-4 h-4 text-sky-300 shrink-0" />
-                <span>Plantões de fim de semana</span>
+                <span>Plantões de fim de semana e feriados</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <Calendar className="w-4 h-4 text-sky-300 shrink-0" />
-                <span>Feriados</span>
+                <Trophy className="w-4 h-4 text-sky-300 shrink-0" />
+                <span>Resultados individuais e da equipe</span>
               </div>
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-sky-300 shrink-0" />
-                <span>Cobertura contínua</span>
+                <Gift className="w-4 h-4 text-sky-300 shrink-0" />
+                <span>Premiação extra e sorteio de bônus</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <BarChart3 className="w-4 h-4 text-sky-300 shrink-0" />
+                <span>Relatórios para RH e exportações</span>
               </div>
             </div>
           </div>
