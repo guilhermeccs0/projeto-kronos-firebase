@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { UserRole } from '../enums';
 import {
+  clampIndividualPoints,
+  formatPointsObs,
   IMonthlyIndividualResult,
   IMonthlyResult,
   ITeamCriterion,
@@ -138,11 +140,9 @@ export const ResultsTab: React.FC = () => {
         if (ind.technicianId !== techId) return ind;
         const next = { ...ind, ...patch };
         if (patch.points !== undefined) {
-          if (patch.points >= 10 && (!ind.obs || ind.obs === 'Abaixo da meta')) {
-            next.obs = 'Atingiu 100%';
-          } else if (patch.points < 10 && ind.obs === 'Atingiu 100%') {
-            next.obs = `${Math.round((patch.points / 10) * 100)}%`;
-          }
+          const safePoints = clampIndividualPoints(patch.points);
+          next.points = safePoints;
+          next.obs = formatPointsObs(safePoints);
         }
         return next;
       }),
@@ -562,8 +562,8 @@ export const ResultsTab: React.FC = () => {
                             <input
                               type="number"
                               min={0}
-                              max={100}
-                              step="0.5"
+                              max={10}
+                              step={1}
                               value={ind.points}
                               onChange={(e) =>
                                 handleUpdateIndividual(ind.technicianId, {
@@ -596,21 +596,17 @@ export const ResultsTab: React.FC = () => {
                           )}
                         </td>
                         <td className="py-2 px-3">
-                          {canEdit ? (
-                            <input
-                              type="text"
-                              value={ind.obs}
-                              onChange={(e) =>
-                                handleUpdateIndividual(ind.technicianId, {
-                                  obs: e.target.value,
-                                })
-                              }
-                              placeholder="Ex: Atingiu 100%"
-                              className="w-full px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                            />
-                          ) : (
-                            <span className="text-xs text-slate-700">{ind.obs || '-'}</span>
-                          )}
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${
+                              ind.points >= 10
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : ind.points >= 7
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            {formatPointsObs(ind.points)}
+                          </span>
                         </td>
                         {canEdit && (
                           <td className="py-2 px-2 text-right">

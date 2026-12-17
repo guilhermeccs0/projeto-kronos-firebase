@@ -2,6 +2,8 @@ import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
 import { getFirebaseDb } from '../config/firebase';
 import { TeamType } from '../enums';
 import {
+  clampIndividualPoints,
+  formatPointsObs,
   IExtraAwardEntry,
   IMonthlyIndividualResult,
   IMonthlyResult,
@@ -166,10 +168,15 @@ export const monthlyResultService = {
     const snap = await getDoc(doc(db, RESULTS_COL, id));
     if (!snap.exists()) return null;
     const raw = snap.data() as Omit<IMonthlyResult, 'id'>;
-    const individuals = (raw.individuals || []).map((ind) => ({
-      ...ind,
-      tier: normalizeRoleTier(ind.tier),
-    }));
+    const individuals = (raw.individuals || []).map((ind) => {
+      const points = clampIndividualPoints(ind.points);
+      return {
+        ...ind,
+        tier: normalizeRoleTier(ind.tier),
+        points,
+        obs: formatPointsObs(points),
+      };
+    });
     const extraAwardsOverride: Partial<Record<TechnicianRoleTier, string>> = {};
     if (raw.extraAwardsOverride?.N1) extraAwardsOverride.N1 = raw.extraAwardsOverride.N1;
     if (raw.extraAwardsOverride?.N2) extraAwardsOverride.N2 = raw.extraAwardsOverride.N2;
@@ -179,10 +186,20 @@ export const monthlyResultService = {
   async save(result: IMonthlyResult): Promise<IMonthlyResult> {
     const db = getFirebaseDb();
     const id = getMonthDocId(result.year, result.month);
+    const normalizedIndividuals = result.individuals.map((ind) => {
+      const points = clampIndividualPoints(ind.points);
+      return {
+        ...ind,
+        tier: normalizeRoleTier(ind.tier),
+        points,
+        obs: formatPointsObs(points),
+      };
+    });
+
     const payload: Omit<IMonthlyResult, 'id'> = {
       year: result.year,
       month: result.month,
-      individuals: result.individuals,
+      individuals: normalizedIndividuals,
       teamCriteria: result.teamCriteria,
       extraAwardsOverride: result.extraAwardsOverride || {},
       raffle: {

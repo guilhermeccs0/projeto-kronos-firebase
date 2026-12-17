@@ -55,3 +55,13 @@ export interface IRaffleCooldownStatus {
 export function normalizeRoleTier(value?: string): TechnicianRoleTier {
   return value === 'N2' ? 'N2' : 'N1';
 }
+
+export function clampIndividualPoints(value: number): number {
+  const num = Number.isFinite(value) ? Math.round(value) : 0;
+  return Math.max(0, Math.min(10, num));
+}
+
+export function formatPointsObs(points: number): string {
+  const safe = clampIndividualPoints(points);
+  return `Atingiu ${safe * 10}%`;
+}
