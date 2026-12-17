@@ -22,7 +22,7 @@ import {
   IMonthlyIndividualResult,
   IMonthlyResult,
   ITeamCriterion,
-  skillLevelToTier,
+  TechnicianRoleTier,
 } from '../interfaces';
 import {
   computeExtraAwards,
@@ -115,9 +115,9 @@ export const ResultsTab: React.FC = () => {
   }, [draft, technicians]);
 
   const tiersPresent = useMemo(() => {
-    if (!draft) return [] as Array<'N1' | 'N2' | 'N3'>;
+    if (!draft) return [] as TechnicianRoleTier[];
     const set = new Set(draft.individuals.map((i) => i.tier));
-    return (['N1', 'N2', 'N3'] as const).filter((t) => set.has(t));
+    return (['N1', 'N2'] as const).filter((t) => set.has(t));
   }, [draft]);
 
   const updateDraft = (updater: (prev: IMonthlyResult) => IMonthlyResult) => {
@@ -174,7 +174,7 @@ export const ResultsTab: React.FC = () => {
         {
           technicianId: tech.id,
           technicianName: tech.name,
-          tier: skillLevelToTier(tech.skillLevel),
+          tier: 'N1',
           points: 10,
           positiveEvaluations: 0,
           obs: 'Atingiu 100%',
@@ -520,7 +520,7 @@ export const ResultsTab: React.FC = () => {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-blue-50 text-blue-900 text-xs uppercase tracking-wider border-b border-slate-200">
-                      <th className="py-2.5 px-3 text-left font-bold w-20">Nível</th>
+                      <th className="py-2.5 px-3 text-left font-bold w-28">Cargo</th>
                       <th className="py-2.5 px-3 text-left font-bold">Técnico</th>
                       <th className="py-2.5 px-3 text-center font-bold w-24">Pontos</th>
                       <th className="py-2.5 px-3 text-center font-bold w-32">Aval. Positivas</th>
@@ -540,14 +540,13 @@ export const ResultsTab: React.FC = () => {
                               value={ind.tier}
                               onChange={(e) =>
                                 handleUpdateIndividual(ind.technicianId, {
-                                  tier: e.target.value as 'N1' | 'N2' | 'N3',
+                                  tier: e.target.value as TechnicianRoleTier,
                                 })
                               }
                               className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                             >
-                              <option value="N1">N1</option>
-                              <option value="N2">N2</option>
-                              <option value="N3">N3</option>
+                              <option value="N1">Técnico N1</option>
+                              <option value="N2">Técnico N2</option>
                             </select>
                           ) : (
                             <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-xs font-bold text-slate-700">
@@ -768,7 +767,7 @@ export const ResultsTab: React.FC = () => {
                 {extraAwards.length === 0 ? (
                   <p className="text-xs text-teal-100/90">
                     Informe o número de <strong>Avaliações Positivas</strong> na tabela individual
-                    para calcular automaticamente o destaque de cada nível (N1, N2...).
+                    para calcular automaticamente o destaque de cada cargo (Técnico N1 e Técnico N2).
                   </p>
                 ) : (
                   <div className="space-y-2">

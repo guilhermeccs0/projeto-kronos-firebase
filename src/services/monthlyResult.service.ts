@@ -8,7 +8,8 @@ import {
   IRaffleCooldownStatus,
   ITeamCriterion,
   ITechnician,
-  skillLevelToTier,
+  normalizeRoleTier,
+  TechnicianRoleTier,
 } from '../interfaces';
 import { MONTH_NAMES } from '../utils/time.utils';
 
@@ -51,9 +52,9 @@ export function getTeamMaxScore(criteria: ITeamCriterion[]): number {
 
 export function computeExtraAwards(
   individuals: IMonthlyIndividualResult[],
-  overrides?: Partial<Record<'N1' | 'N2' | 'N3', string>>
+  overrides?: Partial<Record<TechnicianRoleTier, string>>
 ): IExtraAwardEntry[] {
-  const tiers: Array<'N1' | 'N2' | 'N3'> = ['N1', 'N2', 'N3'];
+  const tiers: TechnicianRoleTier[] = ['N1', 'N2'];
   const awards: IExtraAwardEntry[] = [];
 
   for (const tier of tiers) {
@@ -120,17 +121,17 @@ export function createDefaultMonthlyResult(
   const activeMatriz = technicians.filter((t) => t.active && t.team === TeamType.MATRIZ);
   const baseList = activeMatriz.length > 0 ? activeMatriz : technicians.filter((t) => t.active);
 
-  const prevTierMap = new Map<string, 'N1' | 'N2' | 'N3'>();
+  const prevTierMap = new Map<string, TechnicianRoleTier>();
   if (previousResult?.individuals) {
     for (const ind of previousResult.individuals) {
-      prevTierMap.set(ind.technicianId, ind.tier);
+      prevTierMap.set(ind.technicianId, normalizeRoleTier(ind.tier));
     }
   }
 
   const individuals: IMonthlyIndividualResult[] = baseList.map((t) => ({
     technicianId: t.id,
     technicianName: t.name,
-    tier: prevTierMap.get(t.id) || skillLevelToTier(t.skillLevel),
+    tier: prevTierMap.get(t.id) || 'N1',
     points: 10,
     positiveEvaluations: 0,
     obs: 'Atingiu 100%',
@@ -164,7 +165,15 @@ export const monthlyResultService = {
     const id = getMonthDocId(year, month);
     const snap = await getDoc(doc(db, RESULTS_COL, id));
     if (!snap.exists()) return null;
-    return { id: snap.id, ...(snap.data() as Omit<IMonthlyResult, 'id'>) };
+    const raw = snap.data() as Omit<IMonthlyResult, 'id'>;
+    const individuals = (raw.individuals || []).map((ind) => ({
+      ...ind,
+      tier: normalizeRoleTier(ind.tier),
+    }));
+    const extraAwardsOverride: Partial<Record<TechnicianRoleTier, string>> = {};
+    if (raw.extraAwardsOverride?.N1) extraAwardsOverride.N1 = raw.extraAwardsOverride.N1;
+    if (raw.extraAwardsOverride?.N2) extraAwardsOverride.N2 = raw.extraAwardsOverride.N2;
+    return { id: snap.id, ...raw, individuals, extraAwardsOverride };
   },
 
   async save(result: IMonthlyResult): Promise<IMonthlyResult> {

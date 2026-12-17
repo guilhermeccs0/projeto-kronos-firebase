@@ -1,9 +1,9 @@
-import { SkillLevel } from '../enums';
+export type TechnicianRoleTier = 'N1' | 'N2';
 
 export interface IMonthlyIndividualResult {
   technicianId: string;
   technicianName: string;
-  tier: 'N1' | 'N2' | 'N3';
+  tier: TechnicianRoleTier;
   points: number;
   positiveEvaluations: number;
   obs: string;
@@ -17,7 +17,7 @@ export interface ITeamCriterion {
 }
 
 export interface IExtraAwardEntry {
-  tier: 'N1' | 'N2' | 'N3';
+  tier: TechnicianRoleTier;
   technicianId: string;
   technicianName: string;
   positiveEvaluations: number;
@@ -38,7 +38,7 @@ export interface IMonthlyResult {
   month: number;
   individuals: IMonthlyIndividualResult[];
   teamCriteria: ITeamCriterion[];
-  extraAwardsOverride?: Partial<Record<'N1' | 'N2' | 'N3', string>>;
+  extraAwardsOverride?: Partial<Record<TechnicianRoleTier, string>>;
   raffle: IRaffleResult;
   updatedAt: string;
   updatedBy?: string;
@@ -52,8 +52,6 @@ export interface IRaffleCooldownStatus {
   prev2Label: string;
 }
 
-export function skillLevelToTier(level: SkillLevel): 'N1' | 'N2' | 'N3' {
-  if (level === SkillLevel.NIVEL_2) return 'N2';
-  if (level === SkillLevel.NIVEL_3) return 'N3';
-  return 'N1';
+export function normalizeRoleTier(value?: string): TechnicianRoleTier {
+  return value === 'N2' ? 'N2' : 'N1';
 }
