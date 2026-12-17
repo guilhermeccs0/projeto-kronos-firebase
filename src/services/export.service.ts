@@ -749,14 +749,10 @@ export const exportService = {
       ctx.drawImage(logo, 36, 31, logoW, logoH);
     }
 
-    ctx.fillStyle = '#93C5FD';
-    ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('KRONOS • GESTÃO DE SUPORTE INFARMA', width - 36, 40);
-
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 26px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(`RESULTADO DO MÊS — ${monthUpper}/${result.year}`, width - 36, 76);
+    ctx.textAlign = 'right';
+    ctx.fillText(`RESULTADO DO MÊS — ${monthUpper}/${result.year}`, width - 36, 65);
 
     const pad = 36;
     const gap = 24;
