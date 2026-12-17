@@ -47,5 +47,10 @@ service cloud.firestore {
       allow read: if isActiveUser();
       allow write: if hasRole(['ADMIN', 'GESTOR']);
     }
+
+    match /monthlyResults/{id} {
+      allow read: if isActiveUser();
+      allow write: if hasRole(['ADMIN', 'GESTOR']);
+    }
   }
 }

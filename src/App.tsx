@@ -14,6 +14,7 @@ import {
   Shield,
   Sparkles,
   Trash2,
+  Trophy,
   Users,
 } from 'lucide-react';
 import kronosLogo from './assets/logo.png';
@@ -28,6 +29,7 @@ import { HolidayScheduleModal } from './components/HolidayScheduleModal';
 import { HolidaysTab } from './components/HolidaysTab';
 import { HrReportTab } from './components/HrReportTab';
 import { LoginScreen } from './components/LoginScreen';
+import { ResultsTab } from './components/ResultsTab';
 import { TechniciansTab } from './components/TechniciansTab';
 import { UsersTab } from './components/UsersTab';
 import { ShiftStatus, TeamType, UserRole } from './enums';
@@ -131,6 +133,7 @@ export function App() {
 
   const navItems: { id: TabId; label: string; icon: React.ReactNode; visible: boolean }[] = [
     { id: 'escala', label: 'Escala', icon: <Calendar className="w-4 h-4" />, visible: true },
+    { id: 'resultados', label: 'Resultados', icon: <Trophy className="w-4 h-4" />, visible: true },
     { id: 'tecnicos', label: 'Técnicos', icon: <Users className="w-4 h-4" />, visible: canEdit },
     { id: 'ferias', label: 'Férias', icon: <Palmtree className="w-4 h-4" />, visible: canEdit },
     {
@@ -484,6 +487,7 @@ export function App() {
             </>
           )}
 
+          {activeTab === 'resultados' && <ResultsTab />}
           {activeTab === 'tecnicos' && canEdit && <TechniciansTab />}
           {activeTab === 'ferias' && canEdit && <AbsencesTab />}
           {activeTab === 'feriados' && canEdit && <HolidaysTab />}

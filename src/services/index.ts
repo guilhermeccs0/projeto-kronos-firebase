@@ -9,3 +9,4 @@ export * from './schedule.service';
 export * from './absence.service';
 export * from './hrReport.service';
 export * from './export.service';
+export * from './monthlyResult.service';

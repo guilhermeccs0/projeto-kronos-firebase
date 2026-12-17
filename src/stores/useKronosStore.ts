@@ -7,6 +7,8 @@ import {
   ICreateUserInput,
   IHoliday,
   IHrReportRow,
+  IMonthlyResult,
+  IRaffleCooldownStatus,
   IScheduleWeek,
   ITechnician,
   IUpdateTechnicianInput,
@@ -18,6 +20,7 @@ import {
   externalHolidayService,
   holidayService,
   hrReportService,
+  monthlyResultService,
   scheduleService,
   technicianService,
   userService,
@@ -51,8 +54,13 @@ interface IKronosState {
   holidays: IHoliday[];
   users: IUserProfile[];
   hrRows: IHrReportRow[];
+  monthlyResult: IMonthlyResult | null;
+  prevMonthResult: IMonthlyResult | null;
+  raffleCooldown: IRaffleCooldownStatus | null;
 
   loading: boolean;
+  loadingResult: boolean;
+  savingResult: boolean;
   generating: boolean;
   deleting: boolean;
   importingHolidays: boolean;
@@ -99,6 +107,11 @@ interface IKronosState {
   createUser: (input: ICreateUserInput) => Promise<void>;
   updateUser: (uid: string, input: IUpdateUserInput) => Promise<void>;
   deleteUser: (uid: string, currentUid: string) => Promise<void>;
+
+  // Resultados & Premiação Mensal
+  loadMonthlyResult: (year?: number, month?: number) => Promise<void>;
+  saveMonthlyResult: (result: IMonthlyResult) => Promise<void>;
+  deleteMonthlyResult: (year: number, month: number) => Promise<void>;
 }
 
 const now = new Date();
@@ -118,8 +131,13 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
   holidays: [],
   users: [],
   hrRows: [],
+  monthlyResult: null,
+  prevMonthResult: null,
+  raffleCooldown: null,
 
   loading: false,
+  loadingResult: false,
+  savingResult: false,
   generating: false,
   deleting: false,
   importingHolidays: false,
@@ -139,7 +157,10 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
 
   setPeriod: async (year, month) => {
     set({ year, month, selectedWeekIdx: 0 });
-    await get().refreshScheduleAndHr();
+    await Promise.all([
+      get().refreshScheduleAndHr(),
+      get().loadMonthlyResult(year, month),
+    ]);
   },
 
   loadAllData: async (isAdmin) => {
@@ -445,5 +466,52 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
     const users = await userService.list();
     set({ users });
     get().showToast('success', 'Usuário removido do sistema.');
+  },
+
+  loadMonthlyResult: async (targetYear, targetMonth) => {
+    const y = targetYear ?? get().year;
+    const m = targetMonth ?? get().month;
+    set({ loadingResult: true });
+    try {
+      const [result, { cooldown, prev1Result }] = await Promise.all([
+        monthlyResultService.getByMonth(y, m),
+        monthlyResultService.getCooldownStatus(y, m),
+      ]);
+      set({
+        monthlyResult: result,
+        prevMonthResult: prev1Result,
+        raffleCooldown: cooldown,
+      });
+    } catch (err: any) {
+      get().showToast('error', err?.message || 'Erro ao carregar resultado do mês.');
+    } finally {
+      set({ loadingResult: false });
+    }
+  },
+
+  saveMonthlyResult: async (result) => {
+    set({ savingResult: true });
+    try {
+      const saved = await monthlyResultService.save(result);
+      set({ monthlyResult: saved });
+      get().showToast('success', 'Resultado mensal salvo com sucesso!');
+    } catch (err: any) {
+      get().showToast('error', err?.message || 'Erro ao salvar resultado mensal.');
+    } finally {
+      set({ savingResult: false });
+    }
+  },
+
+  deleteMonthlyResult: async (year, month) => {
+    set({ savingResult: true });
+    try {
+      await monthlyResultService.remove(year, month);
+      set({ monthlyResult: null });
+      get().showToast('success', 'Resultado mensal excluído.');
+    } catch (err: any) {
+      get().showToast('error', err?.message || 'Erro ao excluir resultado mensal.');
+    } finally {
+      set({ savingResult: false });
+    }
   },
 }));

@@ -1,6 +1,7 @@
 import * as XLSX from 'xlsx';
 import { ShiftStatus, TeamType } from '../enums';
-import { IScheduleWeek, IShiftEntry, ITechnician } from '../interfaces';
+import { IMonthlyResult, IScheduleWeek, IShiftEntry, ITechnician } from '../interfaces';
+import { computeExtraAwards, getTeamMaxScore, getTeamTotalScore } from './monthlyResult.service';
 import { formatDateBR, formatMinutesToHours, MONTH_NAMES } from '../utils/time.utils';
 import logoImgUrl from '../assets/logo.png';
 
@@ -642,5 +643,339 @@ export const exportService = {
       wb,
       `Kronos_RH_HorasExtras_Feriados_${year}_${String(month).padStart(2, '0')}.xlsx`
     );
+  },
+
+  formatMonthlyResultForMessage(result: IMonthlyResult): string {
+    const monthUpper = MONTH_NAMES[result.month - 1].toUpperCase();
+    const totalTeam = getTeamTotalScore(result.teamCriteria);
+    const maxTeam = getTeamMaxScore(result.teamCriteria);
+    const extraAwards = computeExtraAwards(result.individuals, result.extraAwardsOverride);
+
+    const formatBRL = (val: number) =>
+      val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const lines: string[] = [
+      `Vamos ao Resultado do Mês de *${monthUpper}/${result.year}* - Vamos lá ao resultado 🚨🎉`,
+      '',
+      '📊 *RESULTADO GERAL INDIVIDUAL* 👀',
+    ];
+
+    for (const ind of result.individuals) {
+      const obsPart = ind.obs?.trim() ? ` — ${ind.obs.trim()}` : '';
+      lines.push(`• *${ind.tier} - ${ind.technicianName}*: ${ind.points} pts${obsPart}`);
+    }
+
+    if (extraAwards.length > 0) {
+      lines.push('', '🏆 *RESULTADO DA PREMIAÇÃO EXTRA!* 🎉');
+      for (const award of extraAwards) {
+        lines.push(
+          `*${award.tier}: ${award.technicianName}* (${award.positiveEvaluations} avaliações positivas) 🏅`
+        );
+      }
+    }
+
+    lines.push('', '📈 *RESULTADO POR EQUIPE*');
+    for (const c of result.teamCriteria) {
+      lines.push(`• ${c.name}: *${c.score}*`);
+    }
+    lines.push(`• *Total Geral: ${totalTeam}*${maxTeam !== totalTeam ? ` / ${maxTeam}` : ''}`);
+
+    if (totalTeam >= 100 && result.raffle.bonusAmount > 0) {
+      const desc = result.raffle.bonusDescription || 'Flash ou brindes';
+      lines.push(
+        '',
+        `Equipe conseguiu bônus para sorteio *${desc}* 🤩 No valor de *R$ ${formatBRL(result.raffle.bonusAmount)}*`
+      );
+      if (result.raffle.winnerNames.length > 0) {
+        const names = result.raffle.winnerNames;
+        const formattedNames =
+          names.length === 1
+            ? names[0]
+            : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+        const perWinner = result.raffle.bonusAmount / names.length;
+        lines.push(
+          `Os ganhadores do sorteio foram: *${formattedNames}*... Cada um receberá *R$ ${formatBRL(perWinner)}* 🎉`
+        );
+      }
+    } else {
+      lines.push(
+        '',
+        `Meta da equipe para o sorteio: *${totalTeam}/100* (necessário 100 pontos para liberar o bônus).`
+      );
+    }
+
+    return lines.join('\n');
+  },
+
+  async exportMonthlyResultToImage(result: IMonthlyResult): Promise<void> {
+    const monthUpper = MONTH_NAMES[result.month - 1].toUpperCase();
+    const totalTeam = getTeamTotalScore(result.teamCriteria);
+    const extraAwards = computeExtraAwards(result.individuals, result.extraAwardsOverride);
+    const formatBRL = (val: number) =>
+      val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const width = 1080;
+    const rowH = 38;
+    const indTableH = 44 + 34 + Math.max(1, result.individuals.length) * rowH;
+    const teamTableH = 44 + 34 + (result.teamCriteria.length + 1) * rowH;
+    const extraH = extraAwards.length > 0 ? 52 + extraAwards.length * 36 : 0;
+    const raffleH = 124;
+    const height = Math.max(760, 145 + Math.max(indTableH, teamTableH + extraH + 24) + raffleH + 70);
+
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.scale(scale, scale);
+
+    // Background
+    ctx.fillStyle = '#F4F7FC';
+    ctx.fillRect(0, 0, width, height);
+
+    // Header
+    const headerGrad = ctx.createLinearGradient(0, 0, width, 110);
+    headerGrad.addColorStop(0, '#0B1E3D');
+    headerGrad.addColorStop(0.55, '#13326B');
+    headerGrad.addColorStop(1, '#1D4ED8');
+    ctx.fillStyle = headerGrad;
+    ctx.fillRect(0, 0, width, 110);
+
+    const logo = await loadImage(logoImgUrl);
+    if (logo) {
+      const logoH = 48;
+      const logoW = (logo.width / logo.height) * logoH;
+      ctx.drawImage(logo, 36, 31, logoW, logoH);
+    }
+
+    ctx.fillStyle = '#93C5FD';
+    ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('KRONOS • GESTÃO DE SUPORTE INFARMA', width - 36, 40);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 26px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(`RESULTADO DO MÊS — ${monthUpper}/${result.year}`, width - 36, 76);
+
+    const pad = 36;
+    const gap = 24;
+    const leftW = 540;
+    const rightX = pad + leftW + gap;
+    const rightW = width - rightX - pad;
+    const topY = 136;
+
+    // --- Left Card: Resultado Geral Individual ---
+    drawRoundedRect(ctx, pad, topY, leftW, indTableH, 14);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Title bar
+    drawRoundedRect(ctx, pad, topY, leftW, 44, 14);
+    ctx.fillStyle = '#FACC15';
+    ctx.fill();
+    ctx.fillRect(pad, topY + 24, leftW, 20);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 16px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Resultado Geral Individual', pad + leftW / 2, topY + 28);
+
+    // Table header
+    const indHeaderY = topY + 44;
+    ctx.fillStyle = '#DBEAFE';
+    ctx.fillRect(pad, indHeaderY, leftW, 34);
+    ctx.fillStyle = '#1E3A8A';
+    ctx.font = 'bold 13px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('TÉCNICOS', pad + 16, indHeaderY + 22);
+    ctx.textAlign = 'center';
+    ctx.fillText('PONTOS', pad + 290, indHeaderY + 22);
+    ctx.textAlign = 'left';
+    ctx.fillText('OBS', pad + 355, indHeaderY + 22);
+
+    // Rows
+    result.individuals.forEach((ind, idx) => {
+      const y = indHeaderY + 34 + idx * rowH;
+      ctx.fillStyle = idx % 2 === 0 ? '#ECFDF5' : '#F8FAFC';
+      ctx.fillRect(pad, y, leftW, rowH);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.beginPath();
+      ctx.moveTo(pad, y);
+      ctx.lineTo(pad + leftW, y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 13px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${ind.tier} - ${ind.technicianName}`, pad + 16, y + 24);
+
+      ctx.fillStyle = ind.points >= 10 ? '#047857' : '#B45309';
+      ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(ind.points), pad + 290, y + 24);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '13px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(ind.obs || '-', pad + 355, y + 24);
+    });
+
+    // --- Right Top Card: Resultado Por Equipe ---
+    drawRoundedRect(ctx, rightX, topY, rightW, teamTableH, 14);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.stroke();
+
+    drawRoundedRect(ctx, rightX, topY, rightW, 44, 14);
+    ctx.fillStyle = '#FDE68A';
+    ctx.fill();
+    ctx.fillRect(rightX, topY + 24, rightW, 20);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 16px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Resultado Por Equipe', rightX + rightW / 2, topY + 28);
+
+    const teamHeaderY = topY + 44;
+    ctx.fillStyle = '#FEF3C7';
+    ctx.fillRect(rightX, teamHeaderY, rightW, 34);
+    ctx.fillStyle = '#92400E';
+    ctx.font = 'bold 13px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('CRITÉRIO', rightX + 16, teamHeaderY + 22);
+    ctx.textAlign = 'right';
+    ctx.fillText('PONTUAÇÃO', rightX + rightW - 18, teamHeaderY + 22);
+
+    result.teamCriteria.forEach((c, idx) => {
+      const y = teamHeaderY + 34 + idx * rowH;
+      ctx.fillStyle = idx % 2 === 0 ? '#ECFDF5' : '#F8FAFC';
+      ctx.fillRect(rightX, y, rightW, rowH);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.beginPath();
+      ctx.moveTo(rightX, y);
+      ctx.lineTo(rightX + rightW, y);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '13px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(c.name, rightX + 16, y + 24);
+
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(String(c.score), rightX + rightW - 22, y + 24);
+    });
+
+    const totalY = teamHeaderY + 34 + result.teamCriteria.length * rowH;
+    ctx.fillStyle = '#DBEAFE';
+    ctx.fillRect(rightX, totalY, rightW, rowH);
+    ctx.fillStyle = '#0B1E3D';
+    ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Total Geral', rightX + 16, totalY + 24);
+    ctx.textAlign = 'right';
+    ctx.fillText(String(totalTeam), rightX + rightW - 22, totalY + 24);
+
+    // --- Right Bottom Card: Premiação Extra ---
+    if (extraAwards.length > 0) {
+      const extraY = topY + teamTableH + 20;
+      drawRoundedRect(ctx, rightX, extraY, rightW, extraH, 14);
+      ctx.fillStyle = '#0F766E';
+      ctx.fill();
+
+      ctx.fillStyle = '#CCFBF1';
+      ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('PREMIAÇÃO EXTRA (AVALIAÇÕES POSITIVAS)', rightX + 18, extraY + 30);
+
+      extraAwards.forEach((a, idx) => {
+        const y = extraY + 60 + idx * 34;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 15px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(
+          `${a.tier}: ${a.technicianName} (${a.positiveEvaluations} avaliações positivas)`,
+          rightX + 18,
+          y
+        );
+      });
+    }
+
+    // --- Bottom Full-Width Card: Bônus & Sorteio ---
+    const bottomY = topY + Math.max(indTableH, teamTableH + (extraH ? extraH + 20 : 0)) + 26;
+    drawRoundedRect(ctx, pad, bottomY, width - pad * 2, raffleH, 16);
+    const raffleGrad = ctx.createLinearGradient(pad, bottomY, width - pad, bottomY + raffleH);
+    if (totalTeam >= 100) {
+      raffleGrad.addColorStop(0, '#0B1E3D');
+      raffleGrad.addColorStop(1, '#1E40AF');
+    } else {
+      raffleGrad.addColorStop(0, '#334155');
+      raffleGrad.addColorStop(1, '#475569');
+    }
+    ctx.fillStyle = raffleGrad;
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    if (totalTeam >= 100) {
+      ctx.fillStyle = '#FDE047';
+      ctx.font = 'bold 15px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(
+        `BÔNUS LIBERADO • ${result.raffle.bonusDescription || 'Flash ou brindes'} — R$ ${formatBRL(result.raffle.bonusAmount)}`,
+        pad + 24,
+        bottomY + 38
+      );
+
+      if (result.raffle.winnerNames.length > 0) {
+        const names = result.raffle.winnerNames;
+        const formattedNames =
+          names.length === 1
+            ? names[0]
+            : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+        const perWinner = result.raffle.bonusAmount / names.length;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 20px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(`Ganhadores do sorteio: ${formattedNames}`, pad + 24, bottomY + 74);
+
+        ctx.fillStyle = '#BFDBFE';
+        ctx.font = '14px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(
+          `Cada ganhador receberá R$ ${formatBRL(perWinner)} • Regra: 2 vitórias seguidas = 1 mês fora`,
+          pad + 24,
+          bottomY + 102
+        );
+      } else {
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = '15px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(
+          'Equipe atingiu 100 pontos! Sorteio pendente de realização.',
+          pad + 24,
+          bottomY + 76
+        );
+      }
+    } else {
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = 'bold 16px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(
+        `Meta da equipe não atingida (${totalTeam}/100 pontos)`,
+        pad + 24,
+        bottomY + 54
+      );
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '14px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(
+        'O bônus e sorteio são liberados quando a equipe atinge 100 pontos no mês.',
+        pad + 24,
+        bottomY + 84
+      );
+    }
+
+    const link = document.createElement('a');
+    link.download = `Kronos_Resultado_${result.year}_${String(result.month).padStart(2, '0')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
   },
 };
