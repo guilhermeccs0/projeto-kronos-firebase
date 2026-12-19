@@ -7,7 +7,6 @@ import {
   Clock,
   Eye,
   EyeOff,
-  Gift,
   Lock,
   ShieldCheck,
   Trophy,
@@ -77,10 +76,6 @@ export const LoginScreen: React.FC = () => {
               <div className="flex items-center gap-2.5">
                 <Trophy className="w-4 h-4 text-sky-300 shrink-0" />
                 <span>Resultados individuais e da equipe</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Gift className="w-4 h-4 text-sky-300 shrink-0" />
-                <span>Premiação extra e sorteio de bônus</span>
               </div>
               <div className="flex items-center gap-2.5">
                 <BarChart3 className="w-4 h-4 text-sky-300 shrink-0" />
