@@ -119,9 +119,16 @@ export function App() {
   if (authChecking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0B1E3D] text-white">
-        <div className="text-center space-y-3">
-          <img src={kronosLogo} alt="Kronos" className="h-16 mx-auto object-contain" />
-          <p className="text-xs text-blue-200 tracking-widest uppercase">Carregando Kronos...</p>
+        <div className="flex flex-col items-center gap-6">
+          <img
+            src={kronosLogo}
+            alt="Kronos — Gestão de Equipe e Resultados"
+            className="h-16 mx-auto object-contain animate-pulse"
+          />
+          <div className="relative w-10 h-10" role="status" aria-label="Carregando">
+            <div className="absolute inset-0 rounded-full border-2 border-white/15" />
+            <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-cyan-400 border-r-emerald-400 animate-spin" />
+          </div>
         </div>
       </div>
     );
