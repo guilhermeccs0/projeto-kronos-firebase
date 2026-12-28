@@ -64,6 +64,12 @@ export function guaranteeWeekFullCoverage(
   const getSkill = (id: string): SkillLevel =>
     techById.get(id)?.skillLevel ?? SkillLevel.NIVEL_2;
 
+  const satTechIds = new Set(
+    shifts
+      .filter((s) => s.dayOfWeek === 6 && s.status === ShiftStatus.PLANTAO_SAB)
+      .map((s) => s.technicianId)
+  );
+
   for (const d of weekDates) {
     const hol = holidayMap.get(d.date);
     if (hol?.semPlantao) continue;
@@ -168,6 +174,11 @@ export function guaranteeWeekFullCoverage(
           if (aCloses !== bCloses) return aCloses - bCloses;
           const skillDiff = getSkill(b.technicianId) - getSkill(a.technicianId);
           if (skillDiff !== 0) return skillDiff;
+          if (d.dayOfWeek === 5) {
+            const aSat = satTechIds.has(a.technicianId) ? 1 : 0;
+            const bSat = satTechIds.has(b.technicianId) ? 1 : 0;
+            if (aSat !== bSat) return aSat - bSat;
+          }
           return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
         })[0];
 
@@ -528,7 +539,6 @@ export const scheduleEngineService = {
         baseNet > 510 ? addMinutes(tech.baseStartTime, 570) : tech.baseEndTime;
 
       const satCompDay = isSat1 ? 3 : isSat2 ? 4 : -1;
-      const satExtendedLunchDays = isSat1 ? [4, 5] : isSat2 ? [3, 5] : [];
 
       for (const d of dates) {
         const shiftId = `${weekId}_${tech.id}_${d.date}`;
@@ -708,9 +718,10 @@ export const scheduleEngineService = {
               notes: isSat1 ? 'Plantão Sábado (Turno 1)' : 'Plantão Sábado (Turno 2)',
             });
           } else {
-            const isExt = satExtendedLunchDays.includes(d.dayOfWeek);
+            const isFri = d.dayOfWeek === 5;
+            const startTime = isFri ? addMinutes(tech.baseStartTime, 30) : tech.baseStartTime;
             const ls = tech.baseLunchStart;
-            const le = isExt ? addMinutes(tech.baseLunchEnd, 30) : tech.baseLunchEnd;
+            const le = isFri ? addMinutes(tech.baseLunchEnd, 30) : tech.baseLunchEnd;
             shifts.push({
               id: shiftId,
               weekId,
@@ -718,13 +729,13 @@ export const scheduleEngineService = {
               date: d.date,
               dayOfWeek: d.dayOfWeek,
               status: ShiftStatus.TRABALHO,
-              startTime: tech.baseStartTime,
+              startTime,
               lunchStart: ls,
               lunchEnd: le,
               endTime: regularEndTime,
-              netMinutes: calculateNetMinutes(tech.baseStartTime, regularEndTime, ls, le),
+              netMinutes: calculateNetMinutes(startTime, regularEndTime, ls, le),
               isPaidHoliday: false,
-              notes: isExt ? 'Almoço 1h30 (ajuste 42h)' : null,
+              notes: isFri ? 'Sexta: Entrada +30min e Almoço 1h30 (ajuste 42h)' : null,
             });
           }
           continue;

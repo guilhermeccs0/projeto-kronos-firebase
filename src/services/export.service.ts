@@ -69,7 +69,9 @@ export const exportService = {
         : 'Plantão';
       const friNote =
         fri && fri.status === ShiftStatus.TRABALHO && fri.lunchStart && fri.lunchEnd
-          ? ` | Sex almoço: ${fri.lunchStart}–${fri.lunchEnd}`
+          ? fri.startTime && workDay?.startTime && fri.startTime !== workDay.startTime
+            ? ` | Sex: ${fri.startTime}–${fri.endTime} (Almoço ${fri.lunchStart}–${fri.lunchEnd})`
+            : ` | Sex almoço: ${fri.lunchStart}–${fri.lunchEnd}`
           : '';
       lines.push(`• *${name}*: ${horario}${friNote} | Folgas: *${offs || '-'}*`);
     }

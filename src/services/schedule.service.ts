@@ -252,8 +252,6 @@ function applySaturdayRuleToTech(
 ): void {
   const offDow = slot === 1 ? 3 : 4; // Turno 1 folga Quarta; Turno 2 folga Quinta
   const regularEnd = getRegularEndTime(tech);
-  const workdays = [1, 2, 3, 4, 5].filter((dow) => dow !== offDow);
-  const lastWorkday = workdays[workdays.length - 1];
 
   for (const d of weekDates) {
     const s = week.shifts.find((x) => x.technicianId === tech.id && x.date === d.date);
@@ -291,19 +289,21 @@ function applySaturdayRuleToTech(
       s.isPaidHoliday = false;
       s.notes = d.dayOfWeek === 0 ? 'Folga Domingo' : slot === 1 ? 'Folga Comp. (Sáb)' : 'Folga Comp. (Sáb)';
     } else {
-      const isExtended = d.dayOfWeek === lastWorkday;
+      const isFri = d.dayOfWeek === 5;
+      const baseStart = tech.baseStartTime || '08:00';
+      const startTime = isFri ? addMinutes(baseStart, 30) : baseStart;
       const ls = tech.baseLunchStart || '12:00';
-      const le = isExtended
+      const le = isFri
         ? addMinutes(tech.baseLunchEnd || '13:00', 30)
         : tech.baseLunchEnd || '13:00';
       s.status = ShiftStatus.TRABALHO;
-      s.startTime = tech.baseStartTime || '08:00';
+      s.startTime = startTime;
       s.lunchStart = ls;
       s.lunchEnd = le;
       s.endTime = regularEnd;
       s.netMinutes = calculateNetMinutes(s.startTime, s.endTime, ls, le);
       s.isPaidHoliday = false;
-      s.notes = isExtended ? 'Almoço 1h30 (Ajuste 42h)' : null;
+      s.notes = isFri ? 'Sexta: Entrada +30min e Almoço 1h30 (ajuste 42h)' : null;
     }
   }
 }
@@ -539,6 +539,13 @@ export const scheduleService = {
       throw new Error('O horário de saída deve ser posterior ao de entrada.');
     }
 
+    const isSatWorker = week.shifts.some(
+      (x) =>
+        x.technicianId === payload.technicianId &&
+        x.dayOfWeek === 6 &&
+        x.status === ShiftStatus.PLANTAO_SAB
+    );
+
     const affectedDates = new Set<string>();
     for (const s of week.shifts) {
       if (
@@ -556,7 +563,8 @@ export const scheduleService = {
               timeToMinutes(s.lunchEnd) - timeToMinutes(s.lunchStart) >= 90));
 
         const le = isExtendedFri ? addMinutes(payload.lunchEnd, 30) : payload.lunchEnd;
-        s.startTime = payload.startTime;
+        s.startTime =
+          isExtendedFri && isSatWorker ? addMinutes(payload.startTime, 30) : payload.startTime;
         s.lunchStart = payload.lunchStart;
         s.lunchEnd = le;
         s.endTime = payload.endTime;
