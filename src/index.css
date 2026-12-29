@@ -51,4 +51,19 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+  .pt-safe-header {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .top-safe-toast {
+    top: calc(env(safe-area-inset-top, 0px) + 1rem);
+  }
+  .top-safe-subheader {
+    top: calc(env(safe-area-inset-top, 0px) + 61px);
+  }
 }
