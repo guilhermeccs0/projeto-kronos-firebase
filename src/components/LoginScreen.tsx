@@ -42,7 +42,9 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] relative flex items-center justify-center p-3.5 sm:p-4 overflow-hidden bg-gradient-to-br from-[#061328] via-[#0D254D] to-[#153E82]">
+    <div className="min-h-[100dvh] relative flex items-center justify-center px-3.5 py-6 sm:p-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-hidden bg-gradient-to-br from-[#061328] via-[#0D254D] to-[#153E82]">
+      {/* Fundo fixo full-bleed para cobrir safe-area / overscroll no iOS e Android */}
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-br from-[#061328] via-[#0D254D] to-[#153E82]" />
       {/* Elementos decorativos em azul */}
       <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-sky-500/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-blue-500/20 blur-3xl" />

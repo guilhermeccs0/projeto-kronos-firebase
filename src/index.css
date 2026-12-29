@@ -5,6 +5,7 @@
 @layer base {
   html,
   body {
+    background-color: #0b1e3d;
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -12,7 +13,6 @@
 
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    padding-bottom: env(safe-area-inset-bottom);
   }
 
   /* Evita zoom automático no iOS Safari ao focar inputs/selects */

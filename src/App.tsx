@@ -363,7 +363,7 @@ export function App() {
       </aside>
 
       {/* Área Principal */}
-      <main className="flex-1 min-w-0 flex flex-col">
+      <main className="flex-1 min-w-0 flex flex-col bg-[#F4F7FC] pb-[env(safe-area-inset-bottom)]">
         {/* Toast Flutuante */}
         {toast && (
           <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-4 z-50">
