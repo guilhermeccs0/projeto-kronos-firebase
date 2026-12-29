@@ -72,16 +72,16 @@
 @supports (-webkit-touch-callout: none) {
   @media all and (display-mode: standalone) {
     .pt-safe-header {
-      padding-top: max(calc(env(safe-area-inset-top, 0px) + 1rem), 4.5rem);
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 1.75rem), 5.25rem);
     }
     .pt-safe {
-      padding-top: max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 4rem);
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 1.25rem), 4.75rem);
     }
     .top-safe-toast {
-      top: max(calc(env(safe-area-inset-top, 0px) + 1.25rem), 4.75rem);
+      top: max(calc(env(safe-area-inset-top, 0px) + 2rem), 5.5rem);
     }
     .top-safe-subheader {
-      top: max(calc(env(safe-area-inset-top, 0px) + 65px), 120px);
+      top: max(calc(env(safe-area-inset-top, 0px) + 77px), 132px);
     }
   }
 }
