@@ -19,13 +19,17 @@ import {
   calculateNetMinutes,
   getMonthWeeks,
   minutesToTime,
+  parseISODate,
   timeToMinutes,
 } from '../utils/time.utils';
 
 interface IRotationStats {
-  satCount: number;
-  sunCount: number;
-  holCount: number;
+  monthSat: number;
+  monthSun: number;
+  monthHol: number;
+  prevSat: number;
+  prevSun: number;
+  prevHol: number;
   lastWeekendIdx: number;
 }
 
@@ -351,8 +355,9 @@ export const scheduleEngineService = {
     technicians: ITechnician[];
     absences: IAbsence[];
     holidays: IHoliday[];
+    previousMonthWeeks?: IScheduleWeek[];
   }): IScheduleWeek[] {
-    const { year, month, technicians, absences, holidays } = params;
+    const { year, month, technicians, absences, holidays, previousMonthWeeks = [] } = params;
     const activeTechs = technicians.filter((t) => t.active);
     const matrizTechs = activeTechs.filter((t) => t.team === TeamType.MATRIZ);
     const alagoasTech = activeTechs.find((t) => t.team === TeamType.ALAGOAS);
@@ -367,45 +372,152 @@ export const scheduleEngineService = {
 
     const stats = new Map<string, IRotationStats>();
     for (const t of matrizTechs) {
-      stats.set(t.id, { satCount: 0, sunCount: 0, holCount: 0, lastWeekendIdx: -10 });
+      stats.set(t.id, {
+        monthSat: 0,
+        monthSun: 0,
+        monthHol: 0,
+        prevSat: 0,
+        prevSun: 0,
+        prevHol: 0,
+        lastWeekendIdx: -10,
+      });
+    }
+
+    // Incorpora histórico do mês anterior para rotação justa e evitar fins de semana seguidos na virada do mês
+    if (previousMonthWeeks.length > 0 && weeksDef.length > 0) {
+      const firstWeekStartMs = parseISODate(weeksDef[0].startDate).getTime();
+      const sortedPrevWeeks = [...previousMonthWeeks].sort((a, b) =>
+        a.startDate.localeCompare(b.startDate)
+      );
+
+      for (const prevWeek of sortedPrevWeeks) {
+        const relWeekIdx = Math.round(
+          (parseISODate(prevWeek.startDate).getTime() - firstWeekStartMs) / (7 * 86400000)
+        );
+        if (relWeekIdx >= 0) continue;
+
+        for (const s of prevWeek.shifts) {
+          const st = stats.get(s.technicianId);
+          if (!st) continue;
+
+          if (s.status === ShiftStatus.PLANTAO_SAB) {
+            st.prevSat++;
+            if (relWeekIdx > st.lastWeekendIdx) st.lastWeekendIdx = relWeekIdx;
+          } else if (s.status === ShiftStatus.PLANTAO_DOM) {
+            st.prevSun++;
+            if (relWeekIdx > st.lastWeekendIdx) st.lastWeekendIdx = relWeekIdx;
+          } else if (s.status === ShiftStatus.PLANTAO_FERIADO) {
+            st.prevHol++;
+          }
+        }
+      }
     }
 
     const isAbsentOn = (techId: string, date: string) =>
       absences.some((a) => a.technicianId === techId && date >= a.startDate && date <= a.endDate);
+
+    // Técnicos que nunca fazem domingo (ex.: Paiva) têm meta mínima de 2 sábados no mês (limitado à disponibilidade)
+    const minSatTargetById = new Map<string, number>();
+    for (const t of matrizTechs) {
+      if (!t.sundayEligible) {
+        const availableSats = weeksDef.filter((w) => !isAbsentOn(t.id, w.dates[5].date)).length;
+        minSatTargetById.set(t.id, Math.min(2, availableSats));
+      } else {
+        minSatTargetById.set(t.id, 0);
+      }
+    }
 
     return weeksDef.map((w, wIdx) => {
       const weekId = `${year}-${String(month).padStart(2, '0')}-W${w.weekNumber}`;
       const satDate = w.dates[5].date;
       const sunDate = w.dates[6].date;
 
-      // 1. Domingo (prioriza Nível 3, fallback demais elegíveis; sem bloqueio de Nível 1)
+      // 1. Domingo (rotação justa entre todos os elegíveis a domingo, considerando mês anterior)
       const eligibleSun = matrizTechs.filter(
         (t) => t.sundayEligible && !isAbsentOn(t.id, sunDate)
       );
-      const lvl3Sun = eligibleSun.filter((t) => t.skillLevel === SkillLevel.NIVEL_3);
-      const sunPool = lvl3Sun.length > 0 ? lvl3Sun : eligibleSun;
       const sundayTech =
-        [...sunPool].sort((a, b) => {
+        [...eligibleSun].sort((a, b) => {
           const sa = stats.get(a.id)!;
           const sb = stats.get(b.id)!;
-          if (sa.sunCount !== sb.sunCount) return sa.sunCount - sb.sunCount;
+
+          const aConsec = wIdx - sa.lastWeekendIdx === 1 ? 1 : 0;
+          const bConsec = wIdx - sb.lastWeekendIdx === 1 ? 1 : 0;
+          if (aConsec !== bConsec) return aConsec - bConsec;
+
+          if (sa.monthSun !== sb.monthSun) return sa.monthSun - sb.monthSun;
+
+          const aCumSun = sa.prevSun + sa.monthSun;
+          const bCumSun = sb.prevSun + sb.monthSun;
+          if (aCumSun !== bCumSun) return aCumSun - bCumSun;
+
+          const aMonthTotal = sa.monthSat + sa.monthSun;
+          const bMonthTotal = sb.monthSat + sb.monthSun;
+          if (aMonthTotal !== bMonthTotal) return aMonthTotal - bMonthTotal;
+
+          const aCumTotal = sa.prevSat + sa.prevSun + aMonthTotal;
+          const bCumTotal = sb.prevSat + sb.prevSun + bMonthTotal;
+          if (aCumTotal !== bCumTotal) return aCumTotal - bCumTotal;
+
           if (sa.lastWeekendIdx !== sb.lastWeekendIdx) return sa.lastWeekendIdx - sb.lastWeekendIdx;
+          if (b.skillLevel !== a.skillLevel) return b.skillLevel - a.skillLevel;
           return a.name.localeCompare(b.name);
         })[0] ?? null;
 
       if (sundayTech) {
         const st = stats.get(sundayTech.id)!;
-        st.sunCount++;
+        st.monthSun++;
         st.lastWeekendIdx = wIdx;
       }
 
-      // 2. Sábado (2 técnicos, exclui domingo e férias; sem bloqueio de Nível 1)
+      // 2. Sábado (2 técnicos, rotação justa considerando mês anterior + mínimo 2 sábados para quem não faz domingo)
       const satCandidates = matrizTechs
         .filter((t) => t.id !== sundayTech?.id && !isAbsentOn(t.id, satDate))
         .sort((a, b) => {
           const sa = stats.get(a.id)!;
           const sb = stats.get(b.id)!;
-          if (sa.satCount !== sb.satCount) return sa.satCount - sb.satCount;
+
+          const aNeeded = Math.max(0, (minSatTargetById.get(a.id) ?? 0) - sa.monthSat);
+          const bNeeded = Math.max(0, (minSatTargetById.get(b.id) ?? 0) - sb.monthSat);
+
+          const aRemAvail =
+            aNeeded > 0
+              ? weeksDef.slice(wIdx).filter((wk) => !isAbsentOn(a.id, wk.dates[5].date)).length
+              : 0;
+          const bRemAvail =
+            bNeeded > 0
+              ? weeksDef.slice(wIdx).filter((wk) => !isAbsentOn(b.id, wk.dates[5].date)).length
+              : 0;
+
+          // Prioridade máxima: garantir mínimo de 2 sábados para não-elegíveis a domingo quando restam poucas semanas
+          const aMustNow = aNeeded > 0 && aRemAvail <= aNeeded ? 1 : 0;
+          const bMustNow = bNeeded > 0 && bRemAvail <= bNeeded ? 1 : 0;
+          if (aMustNow !== bMustNow) return bMustNow - aMustNow;
+
+          // Evitar fins de semana consecutivos (inclusive virada de mês)
+          const aConsec = wIdx - sa.lastWeekendIdx === 1 ? 1 : 0;
+          const bConsec = wIdx - sb.lastWeekendIdx === 1 ? 1 : 0;
+          if (aConsec !== bConsec) return aConsec - bConsec;
+
+          // Espaçar os 2 sábados mínimos de quem não faz domingo ao longo do mês
+          const aWantsMin = aNeeded > 0 ? 1 : 0;
+          const bWantsMin = bNeeded > 0 ? 1 : 0;
+          if (aWantsMin !== bWantsMin) return bWantsMin - aWantsMin;
+
+          const aMonthTotal = sa.monthSat + sa.monthSun;
+          const bMonthTotal = sb.monthSat + sb.monthSun;
+          if (aMonthTotal !== bMonthTotal) return aMonthTotal - bMonthTotal;
+
+          const aCumTotal = sa.prevSat + sa.prevSun + aMonthTotal;
+          const bCumTotal = sb.prevSat + sb.prevSun + bMonthTotal;
+          if (aCumTotal !== bCumTotal) return aCumTotal - bCumTotal;
+
+          if (sa.monthSat !== sb.monthSat) return sa.monthSat - sb.monthSat;
+
+          const aCumSat = sa.prevSat + sa.monthSat;
+          const bCumSat = sb.prevSat + sb.monthSat;
+          if (aCumSat !== bCumSat) return aCumSat - bCumSat;
+
           if (sa.lastWeekendIdx !== sb.lastWeekendIdx) return sa.lastWeekendIdx - sb.lastWeekendIdx;
           if (b.skillLevel !== a.skillLevel) return b.skillLevel - a.skillLevel;
           return a.name.localeCompare(b.name);
@@ -415,12 +527,12 @@ export const scheduleEngineService = {
       const satTech2 = satCandidates[1] ?? null;
       if (satTech1) {
         const st = stats.get(satTech1.id)!;
-        st.satCount++;
+        st.monthSat++;
         st.lastWeekendIdx = wIdx;
       }
       if (satTech2) {
         const st = stats.get(satTech2.id)!;
-        st.satCount++;
+        st.monthSat++;
         st.lastWeekendIdx = wIdx;
       }
 
@@ -439,8 +551,8 @@ export const scheduleEngineService = {
           techById.has(hol.tech1Id) &&
           techById.has(hol.tech2Id)
         ) {
-          if (stats.has(hol.tech1Id)) stats.get(hol.tech1Id)!.holCount++;
-          if (stats.has(hol.tech2Id)) stats.get(hol.tech2Id)!.holCount++;
+          if (stats.has(hol.tech1Id)) stats.get(hol.tech1Id)!.monthHol++;
+          if (stats.has(hol.tech2Id)) stats.get(hol.tech2Id)!.monthHol++;
           holidayAssignments.set(d.date, {
             tech1Id: hol.tech1Id,
             tech2Id: hol.tech2Id,
@@ -453,13 +565,19 @@ export const scheduleEngineService = {
           .sort((a, b) => {
             const sa = stats.get(a.id)!;
             const sb = stats.get(b.id)!;
-            if (sa.holCount !== sb.holCount) return sa.holCount - sb.holCount;
+            if (sa.monthHol !== sb.monthHol) return sa.monthHol - sb.monthHol;
+            const aCumHol = sa.prevHol + sa.monthHol;
+            const bCumHol = sb.prevHol + sb.monthHol;
+            if (aCumHol !== bCumHol) return aCumHol - bCumHol;
+            const aCumTotal = sa.prevSat + sa.prevSun + sa.monthSat + sa.monthSun;
+            const bCumTotal = sb.prevSat + sb.prevSun + sb.monthSat + sb.monthSun;
+            if (aCumTotal !== bCumTotal) return aCumTotal - bCumTotal;
             if (b.skillLevel !== a.skillLevel) return b.skillLevel - a.skillLevel;
             return a.name.localeCompare(b.name);
           });
         if (holCandidates.length >= 2) {
-          stats.get(holCandidates[0].id)!.holCount++;
-          stats.get(holCandidates[1].id)!.holCount++;
+          stats.get(holCandidates[0].id)!.monthHol++;
+          stats.get(holCandidates[1].id)!.monthHol++;
           holidayAssignments.set(d.date, {
             tech1Id: holCandidates[0].id,
             tech2Id: holCandidates[1].id,

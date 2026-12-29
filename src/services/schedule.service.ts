@@ -325,11 +325,26 @@ export const scheduleService = {
   },
 
   async generateMonth(year: number, month: number): Promise<IScheduleWeek[]> {
-    const [technicians, absences, holidays] = await Promise.all([
+    const db = getFirebaseDb();
+    const prevMonth = month === 1 ? 12 : month - 1;
+    const prevYear = month === 1 ? year - 1 : year;
+
+    const [technicians, absences, holidays, prevSnap] = await Promise.all([
       technicianService.list(),
       listAbsencesRaw(),
       holidayService.list(),
+      getDocs(
+        query(
+          collection(db, WEEKS_COL),
+          where('year', '==', prevYear),
+          where('month', '==', prevMonth)
+        )
+      ),
     ]);
+
+    const previousMonthWeeks: IScheduleWeek[] = prevSnap.docs
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<IScheduleWeek, 'id'>) }))
+      .sort((a, b) => a.weekNumber - b.weekNumber);
 
     const generated = scheduleEngineService.buildMonthScheduleWeeks({
       year,
@@ -337,9 +352,9 @@ export const scheduleService = {
       technicians,
       absences,
       holidays,
+      previousMonthWeeks,
     });
 
-    const db = getFirebaseDb();
     const existingSnap = await getDocs(
       query(collection(db, WEEKS_COL), where('year', '==', year), where('month', '==', month))
     );
