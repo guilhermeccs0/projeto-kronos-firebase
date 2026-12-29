@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   Lock,
-  ShieldCheck,
   Trophy,
   User,
 } from 'lucide-react';
@@ -54,10 +53,6 @@ export const LoginScreen: React.FC = () => {
         {/* Painel esquerdo - Branding */}
         <div className="md:col-span-5 p-6 sm:p-8 md:p-10 flex flex-col justify-center bg-gradient-to-b from-blue-600/30 to-[#081A36]/70 text-white border-b md:border-b-0 md:border-r border-white/10">
           <div>
-            <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold tracking-wide text-sky-200 mb-4 md:mb-6">
-              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-300" />
-              SUPORTE INFARMA
-            </div>
             <div className="mb-2 md:mb-8">
               <img
                 src={logoImg}

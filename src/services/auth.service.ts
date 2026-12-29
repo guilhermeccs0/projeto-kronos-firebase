@@ -102,7 +102,7 @@ export const authService = {
 
   /**
    * Cria o primeiro administrador do sistema (apenas quando não há usuários ainda).
-   * Também garante o seed inicial da equipe Infarma.
+   * Também garante o seed inicial da equipe Matriz.
    */
   async bootstrapFirstAdmin(name: string, username: string, password: string): Promise<IUserProfile> {
     if (password.length < 6) {

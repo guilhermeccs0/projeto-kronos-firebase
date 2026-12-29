@@ -67,3 +67,21 @@
     top: calc(env(safe-area-inset-top, 0px) + 61px);
   }
 }
+
+/* Fallback garantido para PWA instalado no iOS (onde env(safe-area-inset-top) pode retornar 0px) */
+@supports (-webkit-touch-callout: none) {
+  @media all and (display-mode: standalone) {
+    .pt-safe-header {
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 0.75rem), 3.75rem);
+    }
+    .pt-safe {
+      padding-top: max(env(safe-area-inset-top, 0px), 3.25rem);
+    }
+    .top-safe-toast {
+      top: max(calc(env(safe-area-inset-top, 0px) + 1rem), 4rem);
+    }
+    .top-safe-subheader {
+      top: max(calc(env(safe-area-inset-top, 0px) + 61px), 108px);
+    }
+  }
+}

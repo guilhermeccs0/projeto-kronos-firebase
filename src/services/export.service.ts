@@ -46,7 +46,7 @@ export const exportService = {
     }
 
     const lines: string[] = [
-      `📅 *ESCALA SUPORTE INFARMA — Semana ${week.weekNumber}*`,
+      `📅 *ESCALA KRONOS — Semana ${week.weekNumber}*`,
       `📆 Período: ${formatDateBR(week.startDate)} a ${formatDateBR(week.endDate)}`,
       '',
       '👥 *HORÁRIOS DA SEMANA:*',

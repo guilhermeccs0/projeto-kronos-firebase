@@ -1,7 +1,7 @@
 {
   "name": "Kronos — Gestão de Equipe e Resultados",
   "short_name": "Kronos",
-  "description": "Gestão de escalas, plantões, férias, folgas e resultados da equipe de Suporte Infarma.",
+  "description": "Gestão de escalas, plantões, férias, folgas e resultados da equipe.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
