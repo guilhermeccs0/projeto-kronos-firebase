@@ -308,7 +308,7 @@ export function App() {
       )}
 
       {/* Sidebar Esquerda Navy (Desktop >= lg) */}
-      <aside className="hidden lg:flex w-60 bg-[#0B1E3D] text-white flex-col justify-between shrink-0 sticky top-0 h-[100dvh] border-r border-white/5">
+      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 w-60 bg-[#0B1E3D] text-white flex-col justify-between shrink-0 h-[100dvh] overflow-y-auto border-r border-white/5">
         <div>
           <div className="px-5 py-6 border-b border-white/10 flex flex-col items-center">
             <img src={kronosLogo} alt="Kronos — Gestão de Equipe e Resultados" className="w-full max-w-[175px] h-auto object-contain" />
@@ -363,7 +363,7 @@ export function App() {
       </aside>
 
       {/* Área Principal */}
-      <main className="flex-1 min-w-0 flex flex-col bg-[#F4F7FC] pb-[env(safe-area-inset-bottom)]">
+      <main className="flex-1 min-w-0 flex flex-col lg:pl-60 bg-[#F4F7FC] pb-[env(safe-area-inset-bottom)]">
         {/* Toast Flutuante */}
         {toast && (
           <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-4 z-50">
