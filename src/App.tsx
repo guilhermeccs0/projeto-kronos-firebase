@@ -31,6 +31,7 @@ import { EscalaGrid } from './components/EscalaGrid';
 import { HolidayScheduleModal } from './components/HolidayScheduleModal';
 import { HolidaysTab } from './components/HolidaysTab';
 import { HrReportTab } from './components/HrReportTab';
+import { InstallAppBanner } from './components/InstallAppBanner';
 import { LeavesTab } from './components/LeavesTab';
 import { LoginScreen } from './components/LoginScreen';
 import { MonthYearPicker } from './components/MonthYearPicker';
@@ -141,7 +142,12 @@ export function App() {
   }
 
   if (!user) {
-    return <LoginScreen />;
+    return (
+      <>
+        <LoginScreen />
+        <InstallAppBanner />
+      </>
+    );
   }
 
   const navItems: { id: TabId; label: string; icon: React.ReactNode; visible: boolean }[] = [
@@ -633,6 +639,8 @@ export function App() {
       )}
 
       {showChangePassword && <ChangePasswordModal onClose={() => setShowChangePassword(false)} />}
+
+      <InstallAppBanner />
     </div>
   );
 }
