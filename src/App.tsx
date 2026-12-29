@@ -29,6 +29,7 @@ import { HolidayScheduleModal } from './components/HolidayScheduleModal';
 import { HolidaysTab } from './components/HolidaysTab';
 import { HrReportTab } from './components/HrReportTab';
 import { LoginScreen } from './components/LoginScreen';
+import { MonthYearPicker } from './components/MonthYearPicker';
 import { ResultsTab } from './components/ResultsTab';
 import { TechniciansTab } from './components/TechniciansTab';
 import { UsersTab } from './components/UsersTab';
@@ -257,29 +258,8 @@ export function App() {
 
         {/* Barra Superior Exclusiva da Aba Escala (sem título/subtítulo, limpa e alinhada) */}
         {activeTab === 'escala' && (
-          <header className="bg-white border-b border-slate-200/80 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
-            <div className="flex items-center gap-2 bg-slate-100/80 border border-slate-200 rounded-xl px-3 py-1.5">
-              <select
-                value={month}
-                onChange={(e) => setPeriod(year, Number(e.target.value))}
-                className="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer"
-              >
-                {MONTH_NAMES.map((m, idx) => (
-                  <option key={m} value={idx + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              <span className="text-slate-300">/</span>
-              <input
-                type="number"
-                value={year}
-                onChange={(e) => setPeriod(Number(e.target.value), month)}
-                className="w-16 bg-transparent text-sm font-bold text-slate-800 focus:outline-none"
-                min={2024}
-                max={2035}
-              />
-            </div>
+          <header className="bg-white border-b border-slate-200/80 px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+            <MonthYearPicker year={year} month={month} onChange={setPeriod} align="left" />
 
             {canEdit && (
               <div className="flex items-center gap-2.5">

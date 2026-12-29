@@ -10,6 +10,7 @@ import {
 import { exportService } from '../services';
 import { useKronosStore } from '../stores';
 import { formatDateBR, formatMinutesToHours, MONTH_NAMES } from '../utils/time.utils';
+import { MonthYearPicker } from './MonthYearPicker';
 
 export const HrReportTab: React.FC = () => {
   const { hrRows, weeks, technicians, year, month, setPeriod, showToast } = useKronosStore();
@@ -48,28 +49,7 @@ export const HrReportTab: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-xs">
-            <select
-              value={month}
-              onChange={(e) => setPeriod(year, Number(e.target.value))}
-              className="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer"
-            >
-              {MONTH_NAMES.map((m, idx) => (
-                <option key={m} value={idx + 1}>
-                  {m}
-                </option>
-              ))}
-            </select>
-            <span className="text-slate-300">/</span>
-            <input
-              type="number"
-              value={year}
-              onChange={(e) => setPeriod(Number(e.target.value), month)}
-              className="w-16 bg-transparent text-sm font-bold text-slate-800 focus:outline-none"
-              min={2024}
-              max={2035}
-            />
-          </div>
+          <MonthYearPicker year={year} month={month} onChange={setPeriod} align="right" />
 
           <button
             onClick={() => exportService.exportMonthToExcel(weeks, techMap, year, month)}

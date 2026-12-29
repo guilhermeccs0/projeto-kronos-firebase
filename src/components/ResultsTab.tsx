@@ -38,6 +38,7 @@ import {
 } from '../services';
 import { useAuthStore, useKronosStore } from '../stores';
 import { MONTH_NAMES } from '../utils/time.utils';
+import { MonthYearPicker } from './MonthYearPicker';
 
 export const ResultsTab: React.FC = () => {
   const { user } = useAuthStore();
@@ -375,27 +376,8 @@ export const ResultsTab: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-slate-100/90 border border-slate-200 rounded-xl px-3 py-1.5 ml-1">
-            <select
-              value={month}
-              onChange={(e) => setPeriod(year, Number(e.target.value))}
-              className="bg-transparent text-sm font-bold text-slate-800 focus:outline-none cursor-pointer"
-            >
-              {MONTH_NAMES.map((m, idx) => (
-                <option key={m} value={idx + 1}>
-                  {m}
-                </option>
-              ))}
-            </select>
-            <span className="text-slate-300">/</span>
-            <input
-              type="number"
-              value={year}
-              onChange={(e) => setPeriod(Number(e.target.value), month)}
-              className="w-16 bg-transparent text-sm font-bold text-slate-800 focus:outline-none"
-              min={2024}
-              max={2035}
-            />
+          <div className="ml-1">
+            <MonthYearPicker year={year} month={month} onChange={setPeriod} align="left" />
           </div>
         </div>
 
