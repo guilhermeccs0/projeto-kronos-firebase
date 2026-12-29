@@ -68,20 +68,20 @@
   }
 }
 
-/* Fallback garantido para PWA instalado no iOS (onde env(safe-area-inset-top) pode retornar 0px) */
+/* Fallback garantido para PWA instalado no iOS (onde env(safe-area-inset-top) pode retornar 0px ou o blur do topo invadir a barra) */
 @supports (-webkit-touch-callout: none) {
   @media all and (display-mode: standalone) {
     .pt-safe-header {
-      padding-top: max(calc(env(safe-area-inset-top, 0px) + 0.75rem), 3.75rem);
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 1rem), 4.5rem);
     }
     .pt-safe {
-      padding-top: max(env(safe-area-inset-top, 0px), 3.25rem);
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 0.5rem), 4rem);
     }
     .top-safe-toast {
-      top: max(calc(env(safe-area-inset-top, 0px) + 1rem), 4rem);
+      top: max(calc(env(safe-area-inset-top, 0px) + 1.25rem), 4.75rem);
     }
     .top-safe-subheader {
-      top: max(calc(env(safe-area-inset-top, 0px) + 61px), 108px);
+      top: max(calc(env(safe-area-inset-top, 0px) + 65px), 120px);
     }
   }
 }
