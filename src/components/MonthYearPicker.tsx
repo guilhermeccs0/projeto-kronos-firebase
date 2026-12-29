@@ -179,7 +179,7 @@ export const MonthYearPicker: React.FC<MonthYearPickerProps> = ({
       {/* Popover Dinâmico */}
       {open && (
         <div
-          className={`absolute top-full mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-900/10 p-3.5 z-40 ${
+          className={`absolute top-full mt-2 w-72 max-w-[calc(100vw-1.75rem)] bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-900/10 p-3.5 z-40 ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >

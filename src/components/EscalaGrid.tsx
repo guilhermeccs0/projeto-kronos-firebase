@@ -39,11 +39,181 @@ export const EscalaGrid: React.FC<Props> = ({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
+    <div className="space-y-3">
+      {/* Visualização em Cards para Smartphones (< md) */}
+      <div className="md:hidden space-y-3">
+        {visibleTechs.map((tech) => {
+          const techShifts = weekDates
+            .map((d) => shiftMap.get(`${tech.id}_${d.date}`))
+            .filter(Boolean) as IShiftEntry[];
+
+          const weekTotalMin = techShifts.reduce((acc, s) => acc + s.netMinutes, 0);
+          const allVacation =
+            techShifts.length > 0 && techShifts.every((s) => s.status === ShiftStatus.FERIAS);
+
+          return (
+            <div
+              key={tech.id}
+              className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+            >
+              {/* Cabeçalho do Técnico */}
+              <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 text-white text-sm font-bold flex items-center justify-center shrink-0 shadow-xs">
+                    {tech.name.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold text-slate-900 truncate">{tech.name}</p>
+                    <p className="text-[11px] font-semibold text-emerald-600">
+                      {allVacation ? (
+                        <span className="text-amber-600">Férias</span>
+                      ) : (
+                        formatMinutesToHours(weekTotalMin)
+                      )}
+                    </p>
+                  </div>
+                </div>
+                {canEdit && !allVacation && (
+                  <button
+                    onClick={() => onEditWeekHours(tech)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold active:bg-blue-100"
+                  >
+                    <Edit3 className="w-3 h-3" />
+                    Horário
+                  </button>
+                )}
+              </div>
+
+              {/* Dias da Semana */}
+              <div className="divide-y divide-slate-100">
+                {weekDates.map((d) => {
+                  const s = shiftMap.get(`${tech.id}_${d.date}`);
+                  const isSat = d.dayOfWeek === 6;
+                  const isSun = d.dayOfWeek === 0;
+                  const lunchMins =
+                    s?.lunchStart && s?.lunchEnd
+                      ? timeToMinutes(s.lunchEnd) - timeToMinutes(s.lunchStart)
+                      : 0;
+                  const isExtendedLunch = lunchMins >= 90;
+
+                  const note = (s?.notes || '').toLowerCase();
+                  const isAtestado = note.startsWith('atestado');
+                  const isFolgaBanco = note.startsWith('folga banco');
+                  const isDayOff = note.startsWith('day off');
+
+                  return (
+                    <div
+                      key={d.date}
+                      onClick={() => canEdit && s && onSelectShift(s)}
+                      className={`px-4 py-2.5 flex items-center justify-between gap-3 ${
+                        canEdit && s ? 'active:bg-slate-50 cursor-pointer' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 shrink-0 w-20">
+                        <span
+                          className={`text-xs font-extrabold ${
+                            isSat ? 'text-blue-700' : isSun ? 'text-amber-700' : 'text-slate-800'
+                          }`}
+                        >
+                          {DAY_NAMES_SHORT[d.dayOfWeek]}
+                        </span>
+                        <span className="text-[11px] font-medium text-slate-400">
+                          {formatDateShort(d.date)}
+                        </span>
+                      </div>
+
+                      {!s ? (
+                        <span className="text-xs text-slate-300">—</span>
+                      ) : s.status === ShiftStatus.FERIAS ? (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold ${
+                            isAtestado
+                              ? 'bg-rose-50 border-rose-200 text-rose-700'
+                              : isFolgaBanco
+                              ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                              : isDayOff
+                              ? 'bg-fuchsia-50 border-fuchsia-200 text-fuchsia-700'
+                              : 'bg-amber-50 border-amber-200 text-amber-700'
+                          }`}
+                        >
+                          {isAtestado ? (
+                            <>
+                              <Stethoscope className="w-3.5 h-3.5" /> Atestado
+                            </>
+                          ) : isFolgaBanco ? (
+                            <>
+                              <CalendarOff className="w-3.5 h-3.5" /> Folga Banco
+                            </>
+                          ) : isDayOff ? (
+                            <>
+                              <Cake className="w-3.5 h-3.5" /> Day off Aniversário
+                            </>
+                          ) : (
+                            <>
+                              <Palmtree className="w-3.5 h-3.5" /> Férias
+                            </>
+                          )}
+                        </span>
+                      ) : s.status === ShiftStatus.FOLGA ||
+                        s.status === ShiftStatus.FOLGA_FERIADO ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                          <Coffee className="w-3.5 h-3.5" />
+                          {s.status === ShiftStatus.FOLGA_FERIADO ? 'Folga Feriado' : 'Folga'}
+                        </span>
+                      ) : s.status === ShiftStatus.PLANTAO_DOM ? (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-xs">
+                          Dom {s.startTime}–{s.endTime} (6h)
+                        </span>
+                      ) : s.status === ShiftStatus.PLANTAO_SAB ||
+                        s.status === ShiftStatus.PLANTAO_FERIADO ? (
+                        <div className="text-right">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-lg text-white text-xs font-bold ${
+                              s.status === ShiftStatus.PLANTAO_FERIADO
+                                ? 'bg-indigo-600'
+                                : 'bg-blue-600'
+                            }`}
+                          >
+                            {s.status === ShiftStatus.PLANTAO_FERIADO ? 'Feriado' : 'Sábado'}{' '}
+                            {s.startTime}–{s.endTime}
+                          </span>
+                          {s.lunchStart && s.lunchEnd && (
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Almoço {s.lunchStart}–{s.lunchEnd}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-right">
+                          <p className="text-xs font-extrabold text-slate-800">
+                            {s.startTime} às {s.endTime}
+                          </p>
+                          {s.lunchStart && s.lunchEnd && (
+                            <p
+                              className={`text-[11px] font-medium ${
+                                isExtendedLunch ? 'text-blue-700 font-semibold' : 'text-slate-500'
+                              }`}
+                            >
+                              Almoço{isExtendedLunch ? ' (1h30)' : ''}: {s.lunchStart}–{s.lunchEnd}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Visualização em Grade Completa para Tablet/Desktop (>= md) */}
+      <div className="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
       <table className="w-full min-w-[920px] border-collapse">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50/70">
-            <th className="py-3.5 px-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-48">
+            <th className="py-3.5 px-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-48 sticky left-0 bg-slate-50 z-10">
               Técnico
             </th>
             {weekDates.map((d) => {
@@ -84,7 +254,7 @@ export const EscalaGrid: React.FC<Props> = ({
 
             return (
               <tr key={tech.id} className="hover:bg-slate-50/40 transition">
-                <td className="py-3 px-4 align-middle">
+                <td className="py-3 px-4 align-middle sticky left-0 bg-white z-10 border-r border-slate-100/80">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 text-white text-sm font-bold flex items-center justify-center shrink-0 shadow-xs">
                       {tech.name.charAt(0)}
@@ -325,6 +495,7 @@ export const EscalaGrid: React.FC<Props> = ({
             Clique em qualquer dia para ajustar o turno
           </span>
         )}
+      </div>
       </div>
     </div>
   );

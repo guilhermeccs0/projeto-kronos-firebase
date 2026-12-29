@@ -61,16 +61,16 @@ export const CoverageHeatmap: React.FC<Props> = ({ week, holidays }) => {
   const activeOnline = slotOnlineMap.get(activeSlot) || [];
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-6 space-y-4 sm:space-y-5">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-bold text-slate-900">Mapa de Cobertura Horária</h3>
           <p className="text-xs text-slate-500">
-            Clique em um dia e em qualquer faixa de 30 minutos para ver quem está online.
+            Toque em um dia e em qualquer faixa de 30 minutos para ver quem está online.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible">
           {weekDates.map((d) => {
             const hol = holidayMap.get(d.date);
             const active = d.date === selectedDay?.date;
@@ -81,7 +81,7 @@ export const CoverageHeatmap: React.FC<Props> = ({ week, holidays }) => {
                   setSelectedDate(d.date);
                   setSelectedSlot(null);
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${
+                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition border ${
                   active
                     ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'

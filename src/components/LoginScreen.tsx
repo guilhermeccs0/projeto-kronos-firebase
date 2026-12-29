@@ -42,7 +42,7 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden bg-gradient-to-br from-[#061328] via-[#0D254D] to-[#153E82]">
+    <div className="min-h-[100dvh] relative flex items-center justify-center p-3.5 sm:p-4 overflow-hidden bg-gradient-to-br from-[#061328] via-[#0D254D] to-[#153E82]">
       {/* Elementos decorativos em azul */}
       <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-sky-500/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-blue-500/20 blur-3xl" />
@@ -50,21 +50,21 @@ export const LoginScreen: React.FC = () => {
 
       <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-white/5 backdrop-blur-xl">
         {/* Painel esquerdo - Branding */}
-        <div className="md:col-span-5 p-8 md:p-10 flex flex-col justify-center bg-gradient-to-b from-blue-600/30 to-[#081A36]/70 text-white border-b md:border-b-0 md:border-r border-white/10">
+        <div className="md:col-span-5 p-6 sm:p-8 md:p-10 flex flex-col justify-center bg-gradient-to-b from-blue-600/30 to-[#081A36]/70 text-white border-b md:border-b-0 md:border-r border-white/10">
           <div>
-            <div className="inline-flex items-center gap-2.5 bg-white/10 border border-white/15 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide text-sky-200 mb-6">
-              <ShieldCheck className="w-4 h-4 text-sky-300" />
+            <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold tracking-wide text-sky-200 mb-4 md:mb-6">
+              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-300" />
               SUPORTE INFARMA
             </div>
-            <div className="mb-8">
+            <div className="mb-2 md:mb-8">
               <img
                 src={logoImg}
                 alt="Kronos — Gestão de Equipe e Resultados"
-                className="w-full max-w-[300px] h-auto object-contain select-none drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]"
+                className="w-full max-w-[220px] sm:max-w-[260px] md:max-w-[300px] h-auto object-contain select-none drop-shadow-[0_6px_18px_rgba(0,0,0,0.35)]"
               />
             </div>
 
-            <div className="space-y-3 text-xs text-blue-100/85">
+            <div className="hidden md:block space-y-3 text-xs text-blue-100/85">
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-sky-300 shrink-0" />
                 <span>Controle completo de turnos e cobertura</span>
@@ -86,7 +86,7 @@ export const LoginScreen: React.FC = () => {
         </div>
 
         {/* Painel direito - Formulário */}
-        <div className="md:col-span-7 bg-white p-8 md:p-10 flex flex-col justify-center">
+        <div className="md:col-span-7 bg-white p-6 sm:p-8 md:p-10 flex flex-col justify-center">
           {!firebaseReady && (
             <div className="mb-5 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />

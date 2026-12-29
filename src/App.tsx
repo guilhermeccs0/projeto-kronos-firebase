@@ -11,12 +11,14 @@ import {
   Image as ImageIcon,
   KeyRound,
   LogOut,
+  Menu,
   Palmtree,
   Shield,
   Sparkles,
   Trash2,
   Trophy,
   Users,
+  X,
 } from 'lucide-react';
 import kronosLogo from './assets/logo.png';
 import { AbsencesTab } from './components/AbsencesTab';
@@ -74,6 +76,7 @@ export function App() {
   const [showOnCallModal, setShowOnCallModal] = useState(false);
   const [showHolidayModal, setShowHolidayModal] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const unsub = initAuth();
@@ -190,10 +193,122 @@ export function App() {
     await deleteSchedule();
   };
 
+  const activeNavItem = navItems.find((item) => item.id === activeTab);
+
+  const handleSelectTab = (tabId: TabId) => {
+    setActiveTab(tabId);
+    setMobileMenuOpen(false);
+  };
+
   return (
-    <div className="min-h-screen flex bg-[#F4F7FC] text-slate-900">
-      {/* Sidebar Esquerda Navy */}
-      <aside className="w-60 bg-[#0B1E3D] text-white flex flex-col justify-between shrink-0 sticky top-0 h-screen border-r border-white/5">
+    <div className="min-h-[100dvh] flex flex-col lg:flex-row bg-[#F4F7FC] text-slate-900">
+      {/* Barra Superior Mobile/Tablet (< lg) */}
+      <div className="lg:hidden sticky top-0 z-30 bg-[#0B1E3D] text-white px-4 py-3 flex items-center justify-between gap-3 border-b border-white/10 shadow-md">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Abrir menu"
+            className="p-2 -ml-1 rounded-xl bg-white/10 hover:bg-white/15 active:bg-white/20 text-white transition"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <img
+            src={kronosLogo}
+            alt="Kronos"
+            className="h-8 w-auto object-contain shrink-0"
+          />
+        </div>
+        {activeNavItem && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-xs font-semibold text-blue-100 truncate">
+            {activeNavItem.icon}
+            <span className="truncate">{activeNavItem.label}</span>
+          </span>
+        )}
+      </div>
+
+      {/* Drawer Lateral Mobile/Tablet */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-[#0B1E3D] text-white flex flex-col justify-between h-[100dvh] shadow-2xl border-r border-white/10 overflow-y-auto">
+            <div>
+              <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+                <img
+                  src={kronosLogo}
+                  alt="Kronos — Gestão de Equipe e Resultados"
+                  className="h-10 w-auto object-contain"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Fechar menu"
+                  className="p-2 rounded-xl bg-white/10 hover:bg-white/15 text-blue-100"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <nav className="p-3 space-y-1">
+                {navItems
+                  .filter((item) => item.visible)
+                  .map((item) => {
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => handleSelectTab(item.id)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
+                          active
+                            ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/40'
+                            : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        {item.icon}
+                        {item.label}
+                      </button>
+                    );
+                  })}
+              </nav>
+            </div>
+
+            <div className="p-4 border-t border-white/10 space-y-2.5">
+              <div className="px-2">
+                <p className="text-sm font-bold text-white truncate">{user.name}</p>
+                <p className="text-[11px] text-blue-200/75 uppercase tracking-wider">{user.role}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setShowChangePassword(true);
+                  }}
+                  className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-blue-100 transition"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  Senha
+                </button>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    logout();
+                  }}
+                  className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Sair
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Sidebar Esquerda Navy (Desktop >= lg) */}
+      <aside className="hidden lg:flex w-60 bg-[#0B1E3D] text-white flex-col justify-between shrink-0 sticky top-0 h-[100dvh] border-r border-white/5">
         <div>
           <div className="px-5 py-6 border-b border-white/10 flex flex-col items-center">
             <img src={kronosLogo} alt="Kronos — Gestão de Equipe e Resultados" className="w-full max-w-[175px] h-auto object-contain" />
@@ -207,7 +322,7 @@ export function App() {
                 return (
                   <button
                     key={item.id}
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => handleSelectTab(item.id)}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
                       active
                         ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/40'
@@ -251,9 +366,9 @@ export function App() {
       <main className="flex-1 min-w-0 flex flex-col">
         {/* Toast Flutuante */}
         {toast && (
-          <div className="fixed top-4 right-4 z-50">
+          <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-4 z-50">
             <div
-              className={`px-4 py-3 rounded-xl shadow-xl text-sm font-semibold border ${
+              className={`px-4 py-3 rounded-xl shadow-xl text-sm font-semibold border text-center sm:text-left ${
                 toast.type === 'success'
                   ? 'bg-emerald-600 text-white border-emerald-500'
                   : 'bg-red-600 text-white border-red-500'
@@ -266,16 +381,16 @@ export function App() {
 
         {/* Barra Superior Exclusiva da Aba Escala (sem título/subtítulo, limpa e alinhada) */}
         {activeTab === 'escala' && (
-          <header className="bg-white border-b border-slate-200/80 px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+          <header className="bg-white border-b border-slate-200/80 px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 sticky top-[57px] lg:top-0 z-20">
             <MonthYearPicker year={year} month={month} onChange={setPeriod} align="left" />
 
             {canEdit && (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 {weeks.length > 0 && (
                   <button
                     onClick={handleDeleteSchedule}
                     disabled={deleting}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 text-sm font-semibold transition disabled:opacity-50"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-semibold transition disabled:opacity-50"
                   >
                     <Trash2 className="w-4 h-4" />
                     {deleting ? 'Excluindo...' : 'Excluir Escala'}
@@ -284,7 +399,7 @@ export function App() {
                 <button
                   onClick={generateSchedule}
                   disabled={generating}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/25 transition disabled:opacity-50"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/25 transition disabled:opacity-50"
                 >
                   <Sparkles className="w-4 h-4" />
                   {generating ? 'Gerando...' : 'Gerar Escala'}
@@ -294,7 +409,7 @@ export function App() {
           </header>
         )}
 
-        <div className="p-6 max-w-[1440px] w-full mx-auto space-y-5">
+        <div className="p-3.5 sm:p-5 lg:p-6 max-w-[1440px] w-full mx-auto space-y-4 sm:space-y-5">
           {activeTab === 'escala' && (
             <>
               {loading && weeks.length === 0 ? (
@@ -318,15 +433,15 @@ export function App() {
                     {/* Banner Azul em 2 Linhas Organizadas */}
                     <div className="rounded-2xl bg-gradient-to-r from-[#0B1E3D] via-[#13326B] to-[#1D4ED8] text-white p-4 shadow-lg space-y-3">
                       {/* Linha 1: Semanas + Alternador Calendário / Cobertura */}
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
                           {weeks.map((w, idx) => {
                             const active = idx === selectedWeekIdx;
                             return (
                               <button
                                 key={w.id}
                                 onClick={() => setSelectedWeekIdx(idx)}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                                   active
                                     ? 'bg-white text-[#0B1E3D] shadow-sm'
                                     : 'bg-white/10 text-blue-100 hover:bg-white/20'
@@ -341,7 +456,7 @@ export function App() {
                           })}
                         </div>
 
-                        <div className="flex items-center p-1 rounded-xl bg-white/10 border border-white/15">
+                        <div className="flex items-center p-1 rounded-xl bg-white/10 border border-white/15 self-start sm:self-auto">
                           <button
                             onClick={() => setEscalaView('grade')}
                             className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
@@ -436,10 +551,10 @@ export function App() {
 
                     {/* Filtro Rápido por Técnico */}
                     {escalaView === 'grade' && (
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 sm:flex-wrap sm:overflow-visible">
                         <button
                           onClick={() => setSelectedTechId('ALL')}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
+                          className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
                             selectedTechId === 'ALL'
                               ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -451,7 +566,7 @@ export function App() {
                           <button
                             key={t.id}
                             onClick={() => setSelectedTechId(t.id)}
-                            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
+                            className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
                               selectedTechId === t.id
                                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
