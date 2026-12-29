@@ -4,6 +4,7 @@ import {
   Calendar,
   CalendarCheck,
   CalendarDays,
+  CalendarOff,
   CheckCircle2,
   Copy,
   Download,
@@ -28,6 +29,7 @@ import { EscalaGrid } from './components/EscalaGrid';
 import { HolidayScheduleModal } from './components/HolidayScheduleModal';
 import { HolidaysTab } from './components/HolidaysTab';
 import { HrReportTab } from './components/HrReportTab';
+import { LeavesTab } from './components/LeavesTab';
 import { LoginScreen } from './components/LoginScreen';
 import { MonthYearPicker } from './components/MonthYearPicker';
 import { ResultsTab } from './components/ResultsTab';
@@ -144,6 +146,12 @@ export function App() {
     { id: 'resultados', label: 'Resultados', icon: <Trophy className="w-4 h-4" />, visible: true },
     { id: 'tecnicos', label: 'Técnicos', icon: <Users className="w-4 h-4" />, visible: canEdit },
     { id: 'ferias', label: 'Férias', icon: <Palmtree className="w-4 h-4" />, visible: canEdit },
+    {
+      id: 'folgas',
+      label: 'Folgas / Afastamentos',
+      icon: <CalendarOff className="w-4 h-4" />,
+      visible: canEdit,
+    },
     {
       id: 'feriados',
       label: 'Feriados',
@@ -477,6 +485,7 @@ export function App() {
           {activeTab === 'resultados' && <ResultsTab />}
           {activeTab === 'tecnicos' && canEdit && <TechniciansTab />}
           {activeTab === 'ferias' && canEdit && <AbsencesTab />}
+          {activeTab === 'folgas' && canEdit && <LeavesTab />}
           {activeTab === 'feriados' && canEdit && <HolidaysTab />}
           {activeTab === 'rh' && canEdit && <HrReportTab />}
           {activeTab === 'usuarios' && isAdmin && <UsersTab />}

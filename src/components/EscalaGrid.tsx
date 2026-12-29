@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coffee, Edit3, Palmtree, Utensils } from 'lucide-react';
+import { Cake, CalendarOff, Coffee, Edit3, Palmtree, Stethoscope, Utensils } from 'lucide-react';
 import { ShiftStatus, TeamType } from '../enums';
 import { IScheduleWeek, IShiftEntry, ITechnician } from '../interfaces';
 import {
@@ -135,14 +135,48 @@ export const EscalaGrid: React.FC<Props> = ({
                     : '';
 
                   if (s.status === ShiftStatus.FERIAS) {
+                    const note = (s.notes || '').toLowerCase();
+                    const isAtestado = note.startsWith('atestado');
+                    const isFolgaBanco = note.startsWith('folga banco');
+                    const isDayOff = note.startsWith('day off');
+
+                    const boxStyle = isAtestado
+                      ? 'bg-rose-50/90 border-rose-200 text-rose-700'
+                      : isFolgaBanco
+                      ? 'bg-indigo-50/90 border-indigo-200 text-indigo-700'
+                      : isDayOff
+                      ? 'bg-fuchsia-50/90 border-fuchsia-200 text-fuchsia-700'
+                      : 'bg-amber-50/90 border-amber-200 text-amber-700';
+
                     return (
                       <td key={d.date} className="p-1.5">
                         <div
                           onClick={() => canEdit && onSelectShift(s)}
-                          className={`h-[86px] rounded-xl bg-amber-50/90 border border-amber-200 flex flex-col items-center justify-center text-amber-700 ${clickable}`}
+                          title={s.notes || 'Férias'}
+                          className={`h-[86px] rounded-xl border flex flex-col items-center justify-center text-center px-1 ${boxStyle} ${clickable}`}
                         >
-                          <Palmtree className="w-4 h-4 mb-1 text-amber-500" />
-                          <span className="text-xs font-bold">Férias</span>
+                          {isAtestado ? (
+                            <>
+                              <Stethoscope className="w-4 h-4 mb-1 text-rose-500" />
+                              <span className="text-xs font-bold">Atestado</span>
+                            </>
+                          ) : isFolgaBanco ? (
+                            <>
+                              <CalendarOff className="w-4 h-4 mb-1 text-indigo-500" />
+                              <span className="text-xs font-bold leading-tight">Folga Banco</span>
+                            </>
+                          ) : isDayOff ? (
+                            <>
+                              <Cake className="w-4 h-4 mb-1 text-fuchsia-500" />
+                              <span className="text-xs font-bold leading-tight">Day off</span>
+                              <span className="text-[10px] opacity-85">Aniversário</span>
+                            </>
+                          ) : (
+                            <>
+                              <Palmtree className="w-4 h-4 mb-1 text-amber-500" />
+                              <span className="text-xs font-bold">Férias</span>
+                            </>
+                          )}
                         </div>
                       </td>
                     );

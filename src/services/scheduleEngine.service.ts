@@ -1,4 +1,4 @@
-import { ShiftStatus, SkillLevel, TeamType } from '../enums';
+import { ABSENCE_TYPE_LABELS, ShiftStatus, SkillLevel, TeamType } from '../enums';
 import {
   IAbsence,
   IHoliday,
@@ -637,8 +637,8 @@ export const scheduleEngineService = {
       holidayAssignments,
     } = params;
 
-    const isAbsentOn = (techId: string, date: string) =>
-      absences.some((a) => a.technicianId === techId && date >= a.startDate && date <= a.endDate);
+    const findAbsenceOn = (techId: string, date: string) =>
+      absences.find((a) => a.technicianId === techId && date >= a.startDate && date <= a.endDate);
 
     const shifts: IShiftEntry[] = [];
 
@@ -661,7 +661,9 @@ export const scheduleEngineService = {
       for (const d of dates) {
         const shiftId = `${weekId}_${tech.id}_${d.date}`;
 
-        if (isAbsentOn(tech.id, d.date)) {
+        const abs = findAbsenceOn(tech.id, d.date);
+        if (abs) {
+          const absLabel = ABSENCE_TYPE_LABELS[abs.type] || abs.type;
           shifts.push({
             id: shiftId,
             weekId,
@@ -675,7 +677,7 @@ export const scheduleEngineService = {
             endTime: null,
             netMinutes: 0,
             isPaidHoliday: false,
-            notes: 'Férias / Afastamento',
+            notes: abs.notes ? `${absLabel}: ${abs.notes}` : absLabel,
           });
           continue;
         }

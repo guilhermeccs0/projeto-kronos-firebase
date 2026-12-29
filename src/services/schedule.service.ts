@@ -10,7 +10,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '../config/firebase';
-import { ShiftStatus, SkillLevel, TeamType } from '../enums';
+import { ABSENCE_TYPE_LABELS, ShiftStatus, SkillLevel, TeamType } from '../enums';
 import {
   IAbsence,
   IHoliday,
@@ -885,7 +885,8 @@ export const scheduleService = {
           s.endTime = null;
           s.netMinutes = 0;
           s.isPaidHoliday = false;
-          s.notes = absence.notes || absence.type;
+          const absLabel = ABSENCE_TYPE_LABELS[absence.type] || absence.type;
+          s.notes = absence.notes ? `${absLabel}: ${absence.notes}` : absLabel;
           touched = true;
         }
       }

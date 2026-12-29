@@ -1,4 +1,12 @@
-export type TabId = 'escala' | 'resultados' | 'tecnicos' | 'ferias' | 'feriados' | 'rh' | 'usuarios';
+export type TabId =
+  | 'escala'
+  | 'resultados'
+  | 'tecnicos'
+  | 'ferias'
+  | 'folgas'
+  | 'feriados'
+  | 'rh'
+  | 'usuarios';
 
 export type EscalaViewMode = 'grade' | 'cobertura';
 

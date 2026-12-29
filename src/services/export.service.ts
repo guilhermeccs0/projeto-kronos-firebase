@@ -299,7 +299,7 @@ export const exportService = {
     const rowsStartY = colY + colHeadH;
     rows.forEach(({ tech, shifts }, idx) => {
       const ry = rowsStartY + idx * rowH;
-      const isVacation = shifts.some((s) => s.status === ShiftStatus.FERIAS);
+      const isVacation = shifts.every((s) => s.status === ShiftStatus.FERIAS);
       const isSat = shifts.some((s) => s.status === ShiftStatus.PLANTAO_SAB);
       const isSun = shifts.some((s) => s.status === ShiftStatus.PLANTAO_DOM);
       const isHol = shifts.some((s) => s.status === ShiftStatus.PLANTAO_FERIADO);
