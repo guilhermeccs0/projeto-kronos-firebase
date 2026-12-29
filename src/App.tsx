@@ -209,7 +209,7 @@ export function App() {
   return (
     <div className="min-h-[100dvh] flex flex-col lg:flex-row bg-[#F4F7FC] text-slate-900">
       {/* Barra Superior Mobile/Tablet (< lg) */}
-      <div className="lg:hidden sticky top-0 z-30 bg-[#0B1E3D] text-white px-4 py-3 flex items-center justify-between gap-3 border-b border-white/10 shadow-md">
+      <div className="lg:hidden sticky top-0 z-30 bg-[#0B1E3D] text-white px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 flex items-center justify-between gap-3 border-b border-white/10 shadow-md">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
@@ -240,7 +240,7 @@ export function App() {
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-[#0B1E3D] text-white flex flex-col justify-between h-[100dvh] shadow-2xl border-r border-white/10 overflow-y-auto">
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-[#0B1E3D] text-white flex flex-col justify-between h-[100dvh] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl border-r border-white/10 overflow-y-auto">
             <div>
               <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
                 <img
@@ -372,7 +372,7 @@ export function App() {
       <main className="flex-1 min-w-0 flex flex-col lg:pl-60 bg-[#F4F7FC] pb-[env(safe-area-inset-bottom)]">
         {/* Toast Flutuante */}
         {toast && (
-          <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-4 z-50">
+          <div className="fixed top-[calc(1rem+env(safe-area-inset-top))] left-3 right-3 sm:left-auto sm:right-4 z-50">
             <div
               className={`px-4 py-3 rounded-xl shadow-xl text-sm font-semibold border text-center sm:text-left ${
                 toast.type === 'success'
@@ -387,7 +387,7 @@ export function App() {
 
         {/* Barra Superior Exclusiva da Aba Escala (sem título/subtítulo, limpa e alinhada) */}
         {activeTab === 'escala' && (
-          <header className="bg-white border-b border-slate-200/80 px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 sticky top-[57px] lg:top-0 z-20">
+          <header className="bg-white border-b border-slate-200/80 px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 sticky top-[calc(61px+env(safe-area-inset-top))] lg:top-0 z-20">
             <MonthYearPicker year={year} month={month} onChange={setPeriod} align="left" />
 
             {canEdit && (
