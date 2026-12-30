@@ -32,6 +32,12 @@ export function extractUsername(login: string): string {
   return clean.includes('@') ? clean.split('@')[0] : clean;
 }
 
+export function canUserChangePassword(profile?: IUserProfile | null): boolean {
+  if (!profile) return false;
+  if (typeof profile.canChangePassword === 'boolean') return profile.canChangePassword;
+  return profile.role !== UserRole.VISUALIZADOR;
+}
+
 export const authService = {
   isConfigured(): boolean {
     return isFirebaseConfigured;
@@ -160,6 +166,11 @@ export const authService = {
     const fbUser = auth.currentUser;
     if (!fbUser || !fbUser.email) {
       throw new Error('Sessão inválida. Faça login novamente.');
+    }
+
+    const profile = await this.getUserProfile(fbUser.uid);
+    if (!canUserChangePassword(profile)) {
+      throw new Error('Este usuário não tem permissão para alterar a própria senha.');
     }
 
     try {

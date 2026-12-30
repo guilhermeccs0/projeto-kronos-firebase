@@ -48,7 +48,7 @@ import { TechniciansTab } from './components/TechniciansTab';
 import { UsersTab } from './components/UsersTab';
 import { ShiftStatus, TeamType, UserRole } from './enums';
 import { IShiftEntry, ITechnician } from './interfaces';
-import { exportService } from './services';
+import { canUserChangePassword, exportService } from './services';
 import { useAuthStore, useKronosStore } from './stores';
 import { TabId } from './types';
 import { formatDateShort, MONTH_NAMES } from './utils/time.utils';
@@ -118,6 +118,7 @@ export function App() {
 
   const isAdmin = user?.role === UserRole.ADMIN;
   const canEdit = user?.role === UserRole.ADMIN || user?.role === UserRole.GESTOR;
+  const allowOwnPassword = canUserChangePassword(user);
 
   useEffect(() => {
     if (user) {
@@ -333,17 +334,19 @@ export function App() {
                 <p className="text-sm font-bold text-white truncate">{user.name}</p>
                 <p className="text-[11px] text-blue-200/75 uppercase tracking-wider">{user.role}</p>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setShowChangePassword(true);
-                  }}
-                  className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-blue-100 transition"
-                >
-                  <KeyRound className="w-3.5 h-3.5" />
-                  Senha
-                </button>
+              <div className={allowOwnPassword ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1'}>
+                {allowOwnPassword && (
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setShowChangePassword(true);
+                    }}
+                    className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-blue-100 transition"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    Senha
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setMobileMenuOpen(false);
@@ -396,14 +399,16 @@ export function App() {
             <p className="text-sm font-bold text-white truncate">{user.name}</p>
             <p className="text-[11px] text-blue-200/75 uppercase tracking-wider">{user.role}</p>
           </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              onClick={() => setShowChangePassword(true)}
-              className="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold text-blue-100 transition"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              Senha
-            </button>
+          <div className={allowOwnPassword ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1'}>
+            {allowOwnPassword && (
+              <button
+                onClick={() => setShowChangePassword(true)}
+                className="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold text-blue-100 transition"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                Senha
+              </button>
+            )}
             <button
               onClick={logout}
               className="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-xs font-semibold text-rose-200 transition"

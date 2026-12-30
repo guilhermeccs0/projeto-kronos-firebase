@@ -39,7 +39,7 @@ async function callAdminUsersApi<T = { ok: boolean }>(payload: Record<string, un
     data = text ? JSON.parse(text) : {};
   } catch {
     throw new Error(
-      'Endpoint administrativo (/api/admin-users) indisponível neste ambiente. Use o deploy na Vercel configurado com FIREBASE_SERVICE_ACCOUNT_KEY.'
+      `Endpoint administrativo (/api/admin-users) indisponível (HTTP ${res.status}). Verifique o deploy na Vercel e a variável FIREBASE_SERVICE_ACCOUNT_KEY.`
     );
   }
 
@@ -81,6 +81,7 @@ export const userService = {
         username,
         password: input.password,
         role: input.role,
+        canChangePassword: input.canChangePassword,
       });
       return res.profile;
     } catch (apiErr: any) {
@@ -107,6 +108,10 @@ export const userService = {
         name,
         role: input.role,
         active: true,
+        canChangePassword:
+          typeof input.canChangePassword === 'boolean'
+            ? input.canChangePassword
+            : input.role !== UserRole.VISUALIZADOR,
         createdAt: new Date().toISOString(),
       };
       await setDoc(doc(db, USERS_COL, cred.user.uid), profile);
@@ -170,6 +175,9 @@ export const userService = {
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
       ...(input.role !== undefined ? { role: input.role } : {}),
       ...(input.active !== undefined ? { active: input.active } : {}),
+      ...(input.canChangePassword !== undefined
+        ? { canChangePassword: input.canChangePassword }
+        : {}),
     });
   },
 

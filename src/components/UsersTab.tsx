@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Plus, Shield, Trash2, UserCheck, UserX, X } from 'lucide-react';
+import { KeyRound, Lock, Plus, Shield, Trash2, Unlock, UserCheck, UserX, X } from 'lucide-react';
 import { UserRole } from '../enums';
 import { IUserProfile } from '../interfaces';
+import { canUserChangePassword } from '../services';
 import { useAuthStore, useKronosStore } from '../stores';
 
 const ROLE_META: Record<UserRole, { label: string; desc: string; pill: string }> = {
@@ -32,6 +33,7 @@ export const UsersTab: React.FC = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole>(UserRole.VISUALIZADOR);
+  const [canChangeOwnPwd, setCanChangeOwnPwd] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -51,12 +53,19 @@ export const UsersTab: React.FC = () => {
     setError('');
     setSaving(true);
     try {
-      await createUser({ name, username, password, role });
+      await createUser({
+        name,
+        username,
+        password,
+        role,
+        canChangePassword: canChangeOwnPwd,
+      });
       setShowModal(false);
       setName('');
       setUsername('');
       setPassword('');
       setRole(UserRole.VISUALIZADOR);
+      setCanChangeOwnPwd(false);
     } catch (err: any) {
       setError(err?.message || 'Erro ao criar usuário.');
     } finally {
@@ -175,6 +184,36 @@ export const UsersTab: React.FC = () => {
                     <div className="inline-flex items-center gap-1.5">
                       {!isSelf && (
                         <>
+                          {(() => {
+                            const allowed = canUserChangePassword(u);
+                            return (
+                              <button
+                                onClick={() => updateUser(u.uid, { canChangePassword: !allowed })}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${
+                                  allowed
+                                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100'
+                                    : 'border-amber-200 bg-amber-50/70 text-amber-800 hover:bg-amber-100'
+                                }`}
+                                title={
+                                  allowed
+                                    ? 'Usuário pode alterar a própria senha — clique para bloquear'
+                                    : 'Usuário bloqueado de alterar a própria senha — clique para permitir'
+                                }
+                              >
+                                {allowed ? (
+                                  <>
+                                    <Unlock className="w-3 h-3" />
+                                    Troca senha
+                                  </>
+                                ) : (
+                                  <>
+                                    <Lock className="w-3 h-3" />
+                                    Senha fixa
+                                  </>
+                                )}
+                              </button>
+                            );
+                          })()}
                           <button
                             onClick={() => {
                               setPasswordTarget(u);
@@ -269,7 +308,11 @@ export const UsersTab: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Perfil</label>
                 <select
                   value={role}
-                  onChange={(e) => setRole(e.target.value as UserRole)}
+                  onChange={(e) => {
+                    const nextRole = e.target.value as UserRole;
+                    setRole(nextRole);
+                    setCanChangeOwnPwd(nextRole !== UserRole.VISUALIZADOR);
+                  }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
                 >
                   <option value={UserRole.VISUALIZADOR}>Visualizador (somente leitura)</option>
@@ -278,6 +321,16 @@ export const UsersTab: React.FC = () => {
                 </select>
                 <p className="text-[11px] text-slate-500 mt-1">{ROLE_META[role].desc}</p>
               </div>
+
+              <label className="flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={canChangeOwnPwd}
+                  onChange={(e) => setCanChangeOwnPwd(e.target.checked)}
+                  className="rounded border-slate-300 text-blue-600"
+                />
+                Permitir que este usuário altere a própria senha
+              </label>
 
               {error && (
                 <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
