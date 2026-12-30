@@ -535,22 +535,12 @@ export function App() {
                   <>
                     {/* Aviso de revisão para Administradores quando a escala está oculta */}
                     {isAdmin && !isMonthPublished && (
-                      <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
-                        <div className="flex items-center gap-2 font-semibold">
-                          <EyeOff className="w-4 h-4 text-amber-600 shrink-0" />
-                          <span>
-                            Esta escala está <strong>oculta</strong> para os demais usuários
-                            (visível apenas para Administradores).
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => setMonthPublished(true)}
-                          disabled={publishing}
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition disabled:opacity-50"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          Liberar agora
-                        </button>
+                      <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 flex items-center gap-2 text-xs text-amber-900 font-semibold">
+                        <EyeOff className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>
+                          Esta escala está <strong>oculta</strong> para os demais usuários (visível
+                          apenas para Administradores).
+                        </span>
                       </div>
                     )}
                     {/* Command Bar da Semana (Redesigned UX) */}
