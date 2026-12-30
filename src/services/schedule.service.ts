@@ -40,7 +40,11 @@ import {
   timeToMinutes,
 } from '../utils/time.utils';
 import { holidayService } from './holiday.service';
-import { guaranteeWeekFullCoverage, scheduleEngineService } from './scheduleEngine.service';
+import {
+  enforceLateEntryLunchRule,
+  guaranteeWeekFullCoverage,
+  scheduleEngineService,
+} from './scheduleEngine.service';
 import { technicianService } from './technician.service';
 
 const WEEKS_COL = 'scheduleWeeks';
@@ -181,6 +185,7 @@ function applyRegularMonFriToTech(
       s.netMinutes = calculateNetMinutes(s.startTime, s.endTime, ls, le);
       s.isPaidHoliday = false;
       s.notes = isFri ? 'Sexta: Almoço 1h30' : null;
+      enforceLateEntryLunchRule(s);
     }
   }
 }
@@ -304,6 +309,7 @@ function applySaturdayRuleToTech(
       s.netMinutes = calculateNetMinutes(s.startTime, s.endTime, ls, le);
       s.isPaidHoliday = false;
       s.notes = isFri ? 'Sexta: Entrada +30min e Almoço 1h30 (ajuste 42h)' : null;
+      enforceLateEntryLunchRule(s);
     }
   }
 }
@@ -369,6 +375,7 @@ export const scheduleService = {
         weekNumber: week.weekNumber,
         startDate: week.startDate,
         endDate: week.endDate,
+        workMode: week.workMode ?? 'HOME_OFFICE',
         shifts: stripTechnicianFromShifts(week.shifts),
       });
     }
@@ -584,6 +591,7 @@ export const scheduleService = {
         s.lunchEnd = le;
         s.endTime = payload.endTime;
         s.netMinutes = calculateNetMinutes(s.startTime, s.endTime, s.lunchStart, s.lunchEnd);
+        enforceLateEntryLunchRule(s);
         affectedDates.add(s.date);
       }
     }
@@ -951,6 +959,7 @@ export const scheduleService = {
             s.endTime = tech.baseEndTime || '17:30';
             s.netMinutes = calculateNetMinutes(s.startTime, s.endTime, ls, le);
             s.notes = isFri ? 'Sexta: Almoço 1h30' : null;
+            enforceLateEntryLunchRule(s);
           }
           touched = true;
         }

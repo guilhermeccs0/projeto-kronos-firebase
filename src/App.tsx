@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
+  Building2,
   Calendar,
   CalendarCheck,
   CalendarDays,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Home,
   Image as ImageIcon,
   KeyRound,
   LogOut,
@@ -443,19 +445,46 @@ export function App() {
                         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
                           {weeks.map((w, idx) => {
                             const active = idx === selectedWeekIdx;
+                            const mode = w.workMode ?? (idx % 2 === 0 ? 'HOME_OFFICE' : 'PRESENCIAL');
+                            const isHome = mode === 'HOME_OFFICE';
                             return (
                               <button
                                 key={w.id}
                                 onClick={() => setSelectedWeekIdx(idx)}
-                                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                                   active
                                     ? 'bg-white text-[#0B1E3D] shadow-sm'
                                     : 'bg-white/10 text-blue-100 hover:bg-white/20'
                                 }`}
                               >
-                                Sem {w.weekNumber}{' '}
-                                <span className="font-normal opacity-80">
-                                  {formatDateShort(w.startDate)}–{formatDateShort(w.endDate)}
+                                <span>
+                                  Sem {w.weekNumber}{' '}
+                                  <span className="font-normal opacity-80">
+                                    {formatDateShort(w.startDate)}–{formatDateShort(w.endDate)}
+                                  </span>
+                                </span>
+                                <span
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
+                                    isHome
+                                      ? active
+                                        ? 'bg-sky-100 text-sky-800'
+                                        : 'bg-sky-400/25 text-sky-100'
+                                      : active
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-amber-400/25 text-amber-100'
+                                  }`}
+                                >
+                                  {isHome ? (
+                                    <>
+                                      <Home className="w-2.5 h-2.5" />
+                                      Home
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Building2 className="w-2.5 h-2.5" />
+                                      Presencial
+                                    </>
+                                  )}
                                 </span>
                               </button>
                             );
@@ -489,6 +518,33 @@ export function App() {
                       {/* Linha 2: Resumo + Ações Unificadas */}
                       <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div className="flex flex-wrap items-center gap-3">
+                          {(() => {
+                            const curMode =
+                              currentWeek.workMode ??
+                              (selectedWeekIdx % 2 === 0 ? 'HOME_OFFICE' : 'PRESENCIAL');
+                            const isHome = curMode === 'HOME_OFFICE';
+                            return (
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold border ${
+                                  isHome
+                                    ? 'bg-sky-400/20 border-sky-300/40 text-sky-100'
+                                    : 'bg-amber-400/20 border-amber-300/40 text-amber-100'
+                                }`}
+                              >
+                                {isHome ? (
+                                  <>
+                                    <Home className="w-3.5 h-3.5" />
+                                    Semana Home Office
+                                  </>
+                                ) : (
+                                  <>
+                                    <Building2 className="w-3.5 h-3.5" />
+                                    Semana Presencial
+                                  </>
+                                )}
+                              </span>
+                            );
+                          })()}
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             100% Coberto

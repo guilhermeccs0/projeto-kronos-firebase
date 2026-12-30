@@ -6,6 +6,7 @@ import {
   IShiftEntry,
   ITechnician,
   IWeekDateItem,
+  WeekWorkMode,
 } from '../interfaces';
 import {
   ACTIVE_COVERAGE_STATUSES,
@@ -39,6 +40,29 @@ function appendNote(existing: string | null, extra: string): string {
   return `${existing} • ${extra}`;
 }
 
+export function enforceLateEntryLunchRule(shift: IShiftEntry): void {
+  if (
+    shift.status !== ShiftStatus.TRABALHO ||
+    !shift.startTime ||
+    !shift.endTime ||
+    !shift.lunchStart ||
+    !shift.lunchEnd
+  ) {
+    return;
+  }
+  if (timeToMinutes(shift.startTime) >= 9 * 60) {
+    const lunchDur = Math.max(60, timeToMinutes(shift.lunchEnd) - timeToMinutes(shift.lunchStart));
+    shift.lunchStart = '13:00';
+    shift.lunchEnd = minutesToTime(13 * 60 + lunchDur);
+    shift.netMinutes = calculateNetMinutes(
+      shift.startTime,
+      shift.endTime,
+      shift.lunchStart,
+      shift.lunchEnd
+    );
+  }
+}
+
 export function shiftScheduleByDelta(shift: IShiftEntry, deltaMin: number): void {
   if (!shift.startTime || !shift.endTime) return;
   shift.startTime = minutesToTime(timeToMinutes(shift.startTime) + deltaMin);
@@ -47,6 +71,7 @@ export function shiftScheduleByDelta(shift: IShiftEntry, deltaMin: number): void
     shift.lunchStart = minutesToTime(timeToMinutes(shift.lunchStart) + deltaMin);
     shift.lunchEnd = minutesToTime(timeToMinutes(shift.lunchEnd) + deltaMin);
   }
+  enforceLateEntryLunchRule(shift);
   shift.netMinutes = calculateNetMinutes(
     shift.startTime,
     shift.endTime,
@@ -246,7 +271,13 @@ export function guaranteeWeekFullCoverage(
           if (!s.lunchStart || !s.lunchEnd) return false;
           return gapSlot >= timeToMinutes(s.lunchStart) && gapSlot < timeToMinutes(s.lunchEnd);
         })
-        .sort((a, b) => getSkill(b.technicianId) - getSkill(a.technicianId));
+        .sort((a, b) => {
+          // Prioriza manter almoço às 13:00 para quem entra a partir das 09:00
+          const aLate = a.status === ShiftStatus.TRABALHO && timeToMinutes(a.startTime) >= 9 * 60 ? 1 : 0;
+          const bLate = b.status === ShiftStatus.TRABALHO && timeToMinutes(b.startTime) >= 9 * 60 ? 1 : 0;
+          if (aLate !== bLate) return aLate - bLate;
+          return getSkill(b.technicianId) - getSkill(a.technicianId);
+        });
 
       for (const techShift of lunching) {
         const sStart = timeToMinutes(techShift.startTime);
@@ -427,8 +458,30 @@ export const scheduleEngineService = {
       }
     }
 
+    // Alternância semanal Home Office / Presencial considerando a última semana do mês anterior
+    let firstWeekMode: WeekWorkMode = 'HOME_OFFICE';
+    if (previousMonthWeeks.length > 0 && weeksDef.length > 0) {
+      const sortedPrev = [...previousMonthWeeks].sort((a, b) =>
+        a.startDate.localeCompare(b.startDate)
+      );
+      const lastPrev = sortedPrev[sortedPrev.length - 1];
+      const lastPrevMode: WeekWorkMode =
+        lastPrev.workMode ?? ((sortedPrev.length - 1) % 2 === 0 ? 'HOME_OFFICE' : 'PRESENCIAL');
+      if (lastPrev.startDate === weeksDef[0].startDate) {
+        firstWeekMode = lastPrevMode;
+      } else {
+        firstWeekMode = lastPrevMode === 'HOME_OFFICE' ? 'PRESENCIAL' : 'HOME_OFFICE';
+      }
+    }
+
     return weeksDef.map((w, wIdx) => {
       const weekId = `${year}-${String(month).padStart(2, '0')}-W${w.weekNumber}`;
+      const workMode: WeekWorkMode =
+        wIdx % 2 === 0
+          ? firstWeekMode
+          : firstWeekMode === 'HOME_OFFICE'
+          ? 'PRESENCIAL'
+          : 'HOME_OFFICE';
       const satDate = w.dates[5].date;
       const sunDate = w.dates[6].date;
 
@@ -607,6 +660,7 @@ export const scheduleEngineService = {
         weekNumber: w.weekNumber,
         startDate: w.startDate,
         endDate: w.endDate,
+        workMode,
         shifts,
       };
     });
@@ -937,6 +991,10 @@ export const scheduleEngineService = {
           notes: `Apoio Alagoas Feriado (${hol.name})`,
         });
       }
+    }
+
+    for (const s of shifts) {
+      enforceLateEntryLunchRule(s);
     }
 
     return shifts;

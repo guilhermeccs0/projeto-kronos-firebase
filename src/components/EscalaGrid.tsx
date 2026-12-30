@@ -29,14 +29,38 @@ export const EscalaGrid: React.FC<Props> = ({
 }) => {
   const weekDates = getWeekDatesFromStart(week.startDate);
 
-  const visibleTechs = technicians
-    .filter((t) => t.active && t.team === TeamType.MATRIZ)
-    .filter((t) => selectedTechId === 'ALL' || t.id === selectedTechId);
-
   const shiftMap = new Map<string, IShiftEntry>();
   for (const s of week.shifts) {
     shiftMap.set(`${s.technicianId}_${s.date}`, s);
   }
+
+  const getEntrySortMinutes = (tech: ITechnician): number => {
+    const techShifts = weekDates
+      .map((d) => shiftMap.get(`${tech.id}_${d.date}`))
+      .filter(Boolean) as IShiftEntry[];
+
+    const workStarts = techShifts
+      .filter((s) => s.status === ShiftStatus.TRABALHO && s.startTime)
+      .map((s) => timeToMinutes(s.startTime));
+
+    if (workStarts.length > 0) return Math.min(...workStarts);
+
+    const anyStarts = techShifts
+      .filter((s) => s.startTime)
+      .map((s) => timeToMinutes(s.startTime));
+
+    if (anyStarts.length > 0) return Math.min(...anyStarts);
+    return 9999 + timeToMinutes(tech.baseStartTime);
+  };
+
+  const visibleTechs = technicians
+    .filter((t) => t.active && t.team === TeamType.MATRIZ)
+    .filter((t) => selectedTechId === 'ALL' || t.id === selectedTechId)
+    .sort((a, b) => {
+      const diff = getEntrySortMinutes(a) - getEntrySortMinutes(b);
+      if (diff !== 0) return diff;
+      return a.name.localeCompare(b.name);
+    });
 
   return (
     <div className="space-y-3">
@@ -50,20 +74,56 @@ export const EscalaGrid: React.FC<Props> = ({
           const weekTotalMin = techShifts.reduce((acc, s) => acc + s.netMinutes, 0);
           const allVacation =
             techShifts.length > 0 && techShifts.every((s) => s.status === ShiftStatus.FERIAS);
+          const isSatOnCall = techShifts.some((s) => s.status === ShiftStatus.PLANTAO_SAB);
+          const isSunOnCall = techShifts.some((s) => s.status === ShiftStatus.PLANTAO_DOM);
+          const hasWeekendOnCall = isSatOnCall || isSunOnCall;
 
           return (
             <div
               key={tech.id}
-              className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+              className={`bg-white rounded-2xl border shadow-xs overflow-hidden ${
+                hasWeekendOnCall
+                  ? 'border-red-300 ring-1 ring-red-200/70'
+                  : 'border-slate-200/80'
+              }`}
             >
               {/* Cabeçalho do Técnico */}
-              <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div
+                className={`px-4 py-3 border-b flex items-center justify-between gap-2 ${
+                  hasWeekendOnCall
+                    ? 'bg-red-50/90 border-red-200/80'
+                    : 'bg-slate-50/80 border-slate-100'
+                }`}
+              >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 text-white text-sm font-bold flex items-center justify-center shrink-0 shadow-xs">
+                  <div
+                    className={`w-9 h-9 rounded-xl text-white text-sm font-bold flex items-center justify-center shrink-0 shadow-xs ${
+                      hasWeekendOnCall
+                        ? 'bg-gradient-to-br from-red-600 to-rose-500'
+                        : 'bg-gradient-to-br from-blue-600 to-sky-500'
+                    }`}
+                  >
                     {tech.name.charAt(0)}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-extrabold text-slate-900 truncate">{tech.name}</p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p
+                        className={`text-sm font-extrabold truncate ${
+                          hasWeekendOnCall ? 'text-red-700' : 'text-slate-900'
+                        }`}
+                      >
+                        {tech.name}
+                      </p>
+                      {hasWeekendOnCall && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-red-100 border border-red-200 text-[10px] font-extrabold text-red-700 uppercase">
+                          {isSatOnCall && isSunOnCall
+                            ? 'Plantão Sáb/Dom'
+                            : isSatOnCall
+                            ? 'Plantão Sáb'
+                            : 'Plantão Dom'}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] font-semibold text-emerald-600">
                       {allVacation ? (
                         <span className="text-amber-600">Férias</span>
@@ -251,16 +311,53 @@ export const EscalaGrid: React.FC<Props> = ({
             const weekTotalMin = techShifts.reduce((acc, s) => acc + s.netMinutes, 0);
             const allVacation =
               techShifts.length > 0 && techShifts.every((s) => s.status === ShiftStatus.FERIAS);
+            const isSatOnCall = techShifts.some((s) => s.status === ShiftStatus.PLANTAO_SAB);
+            const isSunOnCall = techShifts.some((s) => s.status === ShiftStatus.PLANTAO_DOM);
+            const hasWeekendOnCall = isSatOnCall || isSunOnCall;
 
             return (
-              <tr key={tech.id} className="hover:bg-slate-50/40 transition">
-                <td className="py-3 px-4 align-middle sticky left-0 bg-white z-10 border-r border-slate-100/80">
+              <tr
+                key={tech.id}
+                className={`transition ${
+                  hasWeekendOnCall
+                    ? 'bg-red-50/55 hover:bg-red-50/85'
+                    : 'hover:bg-slate-50/40'
+                }`}
+              >
+                <td
+                  className={`py-3 px-4 align-middle sticky left-0 z-10 border-r ${
+                    hasWeekendOnCall
+                      ? 'bg-red-50/95 border-red-200/80 border-l-4 border-l-red-500'
+                      : 'bg-white border-slate-100/80'
+                  }`}
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-sky-500 text-white text-sm font-bold flex items-center justify-center shrink-0 shadow-xs">
+                    <div
+                      className={`w-9 h-9 rounded-xl text-white text-sm font-bold flex items-center justify-center shrink-0 shadow-xs ${
+                        hasWeekendOnCall
+                          ? 'bg-gradient-to-br from-red-600 to-rose-500'
+                          : 'bg-gradient-to-br from-blue-600 to-sky-500'
+                      }`}
+                    >
                       {tech.name.charAt(0)}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-slate-900 truncate">{tech.name}</p>
+                      <p
+                        className={`text-sm font-extrabold truncate ${
+                          hasWeekendOnCall ? 'text-red-700' : 'text-slate-900'
+                        }`}
+                      >
+                        {tech.name}
+                      </p>
+                      {hasWeekendOnCall && (
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded-md bg-red-100 border border-red-200 text-[9px] font-extrabold text-red-700 uppercase tracking-wide">
+                          {isSatOnCall && isSunOnCall
+                            ? 'Plantão Sáb/Dom'
+                            : isSatOnCall
+                            ? 'Plantão Sábado'
+                            : 'Plantão Domingo'}
+                        </span>
+                      )}
                       <div className="flex items-center gap-1.5 text-[11px] mt-0.5">
                         {allVacation ? (
                           <span className="font-semibold text-amber-600">Férias</span>
@@ -488,6 +585,10 @@ export const EscalaGrid: React.FC<Props> = ({
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-sm bg-amber-100 border border-amber-300" />
             Férias
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-red-700 font-semibold">
+            <span className="w-2.5 h-2.5 rounded-sm bg-red-500" />
+            Destaque: Plantão Sáb/Dom
           </span>
         </div>
         {canEdit && (

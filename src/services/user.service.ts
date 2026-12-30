@@ -5,18 +5,49 @@ import {
 } from 'firebase/auth';
 import {
   collection,
-  deleteDoc,
   doc,
   getDocs,
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { getFirebaseDb, getSecondaryAuth } from '../config/firebase';
+import { getFirebaseAuth, getFirebaseDb, getSecondaryAuth } from '../config/firebase';
 import { UserRole } from '../enums';
 import { ICreateUserInput, IUpdateUserInput, IUserProfile } from '../interfaces';
 import { extractUsername, normalizeLoginToEmail } from './auth.service';
 
 const USERS_COL = 'users';
+
+async function callAdminUsersApi<T = { ok: boolean }>(payload: Record<string, unknown>): Promise<T> {
+  const auth = getFirebaseAuth();
+  const fbUser = auth.currentUser;
+  if (!fbUser) {
+    throw new Error('Sessão expirada. Faça login novamente.');
+  }
+  const token = await fbUser.getIdToken();
+  const res = await fetch('/api/admin-users', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const text = await res.text();
+  let data: any = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(
+      'Endpoint administrativo (/api/admin-users) indisponível neste ambiente. Use o deploy na Vercel configurado com FIREBASE_SERVICE_ACCOUNT_KEY.'
+    );
+  }
+
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao executar operação administrativa de usuário.');
+  }
+  return data as T;
+}
 
 export const userService = {
   async list(): Promise<IUserProfile[]> {
@@ -40,6 +71,28 @@ export const userService = {
     }
     if (input.password.length < 6) {
       throw new Error('A senha deve ter pelo menos 6 caracteres.');
+    }
+
+    // Tenta criar via API administrativa (também resolve automaticamente usuários órfãos no Firebase Auth)
+    try {
+      const res = await callAdminUsersApi<{ profile: IUserProfile }>({
+        action: 'create',
+        name,
+        username,
+        password: input.password,
+        role: input.role,
+      });
+      return res.profile;
+    } catch (apiErr: any) {
+      // Se a API administrativa não estiver configurada/disponível (ex.: rodando local com `vite`), faz fallback no SDK cliente
+      const msg = String(apiErr?.message || '');
+      const isApiUnavailable =
+        msg.includes('indisponível') ||
+        msg.includes('não configurada') ||
+        msg.includes('Failed to fetch');
+      if (!isApiUnavailable) {
+        throw apiErr;
+      }
     }
 
     const secondaryAuth = getSecondaryAuth();
@@ -120,6 +173,17 @@ export const userService = {
     });
   },
 
+  async resetPassword(uid: string, newPassword: string): Promise<void> {
+    if (newPassword.length < 6) {
+      throw new Error('A nova senha deve ter pelo menos 6 caracteres.');
+    }
+    await callAdminUsersApi({
+      action: 'resetPassword',
+      uid,
+      newPassword,
+    });
+  },
+
   async remove(uid: string, currentUserUid: string): Promise<void> {
     if (uid === currentUserUid) {
       throw new Error('Você não pode excluir seu próprio usuário.');
@@ -134,7 +198,11 @@ export const userService = {
         throw new Error('Não é possível excluir o único administrador ativo.');
       }
     }
-    const db = getFirebaseDb();
-    await deleteDoc(doc(db, USERS_COL, uid));
+
+    // Exclui no Firebase Auth + Firestore via API administrativa
+    await callAdminUsersApi({
+      action: 'delete',
+      uid,
+    });
   },
 };

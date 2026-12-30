@@ -19,6 +19,8 @@ export interface IShiftEntry {
   technician?: ITechnician;
 }
 
+export type WeekWorkMode = 'HOME_OFFICE' | 'PRESENCIAL';
+
 export interface IScheduleWeek {
   id: string;
   year: number;
@@ -26,6 +28,7 @@ export interface IScheduleWeek {
   weekNumber: number;
   startDate: DateISO;
   endDate: DateISO;
+  workMode?: WeekWorkMode;
   shifts: IShiftEntry[];
 }
 

@@ -106,6 +106,7 @@ interface IKronosState {
   loadUsers: () => Promise<void>;
   createUser: (input: ICreateUserInput) => Promise<void>;
   updateUser: (uid: string, input: IUpdateUserInput) => Promise<void>;
+  resetUserPassword: (uid: string, newPassword: string) => Promise<void>;
   deleteUser: (uid: string, currentUid: string) => Promise<void>;
 
   // Resultados & Premiação Mensal
@@ -461,11 +462,21 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
     get().showToast('success', 'Usuário atualizado com sucesso!');
   },
 
+  resetUserPassword: async (uid, newPassword) => {
+    await userService.resetPassword(uid, newPassword);
+    get().showToast('success', 'Senha do usuário alterada com sucesso!');
+  },
+
   deleteUser: async (uid, currentUid) => {
-    await userService.remove(uid, currentUid);
-    const users = await userService.list();
-    set({ users });
-    get().showToast('success', 'Usuário removido do sistema.');
+    try {
+      await userService.remove(uid, currentUid);
+      const users = await userService.list();
+      set({ users });
+      get().showToast('success', 'Usuário excluído do sistema e do Firebase Auth.');
+    } catch (err: any) {
+      get().showToast('error', err?.message || 'Erro ao excluir usuário.');
+      throw err;
+    }
   },
 
   loadMonthlyResult: async (targetYear, targetMonth) => {

@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import { ShiftStatus, TeamType } from '../enums';
 import { IMonthlyResult, IScheduleWeek, IShiftEntry, ITechnician } from '../interfaces';
 import { computeExtraAwards, getTeamMaxScore, getTeamTotalScore } from './monthlyResult.service';
-import { formatDateBR, formatMinutesToHours, MONTH_NAMES } from '../utils/time.utils';
+import { formatDateBR, formatMinutesToHours, MONTH_NAMES, timeToMinutes } from '../utils/time.utils';
 import logoImgUrl from '../assets/logo.png';
 
 const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -45,14 +45,34 @@ export const exportService = {
       techMap.get(s.technicianId)!.push(s);
     }
 
+    const workModeLabel =
+      week.workMode === 'PRESENCIAL'
+        ? '🏢 Presencial'
+        : week.workMode === 'HOME_OFFICE'
+        ? '🏠 Home Office'
+        : (week.weekNumber - 1) % 2 === 0
+        ? '🏠 Home Office'
+        : '🏢 Presencial';
+
     const lines: string[] = [
-      `📅 *ESCALA KRONOS — Semana ${week.weekNumber}*`,
+      `📅 *ESCALA KRONOS — Semana ${week.weekNumber}* (${workModeLabel})`,
       `📆 Período: ${formatDateBR(week.startDate)} a ${formatDateBR(week.endDate)}`,
       '',
       '👥 *HORÁRIOS DA SEMANA:*',
     ];
 
-    for (const [techId, shifts] of techMap) {
+    const sortedEntries = Array.from(techMap.entries()).sort(([idA, shiftsA], [idB, shiftsB]) => {
+      const minStart = (arr: IShiftEntry[], id: string) => {
+        const w = arr.filter((s) => s.status === ShiftStatus.TRABALHO && s.startTime).map((s) => timeToMinutes(s.startTime));
+        if (w.length > 0) return Math.min(...w);
+        return 9999 + timeToMinutes(techById.get(id)?.baseStartTime);
+      };
+      const diff = minStart(shiftsA, idA) - minStart(shiftsB, idB);
+      if (diff !== 0) return diff;
+      return (techById.get(idA)?.name || '').localeCompare(techById.get(idB)?.name || '');
+    });
+
+    for (const [techId, shifts] of sortedEntries) {
       const name = techById.get(techId)?.name || 'TÉCNICO';
       if (shifts.every((s) => s.status === ShiftStatus.FERIAS)) {
         lines.push(`• *${name}*: 🏖️ FÉRIAS`);
@@ -175,7 +195,18 @@ export const exportService = {
       if (!techMap.has(s.technicianId)) techMap.set(s.technicianId, { tech, shifts: [] });
       techMap.get(s.technicianId)!.shifts.push(s);
     }
-    const rows = Array.from(techMap.values());
+    const rows = Array.from(techMap.values()).sort((a, b) => {
+      const minStart = (arr: IShiftEntry[], tech: ITechnician) => {
+        const w = arr
+          .filter((s) => s.status === ShiftStatus.TRABALHO && s.startTime)
+          .map((s) => timeToMinutes(s.startTime));
+        if (w.length > 0) return Math.min(...w);
+        return 9999 + timeToMinutes(tech.baseStartTime);
+      };
+      const diff = minStart(a.shifts, a.tech) - minStart(b.shifts, b.tech);
+      if (diff !== 0) return diff;
+      return a.tech.name.localeCompare(b.tech.name);
+    });
 
     const satShifts = week.shifts.filter((s) => s.status === ShiftStatus.PLANTAO_SAB);
     const sunShifts = week.shifts.filter((s) => s.status === ShiftStatus.PLANTAO_DOM);
@@ -310,8 +341,13 @@ export const exportService = {
         .map((s) => DAY_NAMES[s.dayOfWeek])
         .join(' / ');
 
+      const isWeekendOnCall = isSat || isSun;
+
       if (isVacation) {
         ctx.fillStyle = '#FFFBEB';
+        ctx.fillRect(leftX, ry, leftW, rowH);
+      } else if (isWeekendOnCall) {
+        ctx.fillStyle = '#FEF2F2';
         ctx.fillRect(leftX, ry, leftW, rowH);
       } else if (isOnCall) {
         ctx.fillStyle = '#F0F7FF';
@@ -322,12 +358,12 @@ export const exportService = {
       }
 
       if (isOnCall) {
-        ctx.fillStyle = isSun ? '#0284C7' : '#2563EB';
+        ctx.fillStyle = isWeekendOnCall ? '#DC2626' : '#2563EB';
         ctx.fillRect(leftX, ry + 6, 5, rowH - 12);
       }
 
       drawRoundedRect(ctx, leftX + 20, ry + 13, 36, 36, 10);
-      ctx.fillStyle = isVacation ? '#FDE68A' : isOnCall ? '#2563EB' : '#DBEAFE';
+      ctx.fillStyle = isVacation ? '#FDE68A' : isWeekendOnCall ? '#DC2626' : isOnCall ? '#2563EB' : '#DBEAFE';
       ctx.fill();
       ctx.textAlign = 'center';
       ctx.fillStyle = isVacation ? '#92400E' : isOnCall ? '#FFFFFF' : '#1E40AF';
@@ -335,11 +371,11 @@ export const exportService = {
       ctx.fillText(tech.name.charAt(0), leftX + 38, ry + 36);
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#0B1E3D';
+      ctx.fillStyle = isWeekendOnCall ? '#B91C1C' : '#0B1E3D';
       ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
       ctx.fillText(tech.name, leftX + 68, ry + (isOnCall ? 28 : 36));
       if (isOnCall) {
-        ctx.fillStyle = isSun ? '#0369A1' : '#1D4ED8';
+        ctx.fillStyle = isWeekendOnCall ? '#DC2626' : '#1D4ED8';
         ctx.font = '700 10px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.fillText(
           isSat ? 'PLANTÃO SÁBADO' : isSun ? 'PLANTÃO DOMINGO' : 'PLANTÃO FERIADO',
