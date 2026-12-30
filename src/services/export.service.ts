@@ -62,12 +62,18 @@ export const exportService = {
     ];
 
     const sortedEntries = Array.from(techMap.entries()).sort(([idA, shiftsA], [idB, shiftsB]) => {
-      const minStart = (arr: IShiftEntry[], id: string) => {
-        const w = arr.filter((s) => s.status === ShiftStatus.TRABALHO && s.startTime).map((s) => timeToMinutes(s.startTime));
-        if (w.length > 0) return Math.min(...w);
+      const typicalStart = (arr: IShiftEntry[], id: string) => {
+        const w = arr
+          .filter((s) => s.status === ShiftStatus.TRABALHO && s.startTime)
+          .map((s) => timeToMinutes(s.startTime));
+        if (w.length > 0) {
+          const freq = new Map<number, number>();
+          for (const m of w) freq.set(m, (freq.get(m) ?? 0) + 1);
+          return Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+        }
         return 9999 + timeToMinutes(techById.get(id)?.baseStartTime);
       };
-      const diff = minStart(shiftsA, idA) - minStart(shiftsB, idB);
+      const diff = typicalStart(shiftsA, idA) - typicalStart(shiftsB, idB);
       if (diff !== 0) return diff;
       return (techById.get(idA)?.name || '').localeCompare(techById.get(idB)?.name || '');
     });
@@ -196,14 +202,18 @@ export const exportService = {
       techMap.get(s.technicianId)!.shifts.push(s);
     }
     const rows = Array.from(techMap.values()).sort((a, b) => {
-      const minStart = (arr: IShiftEntry[], tech: ITechnician) => {
+      const typicalStart = (arr: IShiftEntry[], tech: ITechnician) => {
         const w = arr
           .filter((s) => s.status === ShiftStatus.TRABALHO && s.startTime)
           .map((s) => timeToMinutes(s.startTime));
-        if (w.length > 0) return Math.min(...w);
+        if (w.length > 0) {
+          const freq = new Map<number, number>();
+          for (const m of w) freq.set(m, (freq.get(m) ?? 0) + 1);
+          return Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+        }
         return 9999 + timeToMinutes(tech.baseStartTime);
       };
-      const diff = minStart(a.shifts, a.tech) - minStart(b.shifts, b.tech);
+      const diff = typicalStart(a.shifts, a.tech) - typicalStart(b.shifts, b.tech);
       if (diff !== 0) return diff;
       return a.tech.name.localeCompare(b.tech.name);
     });

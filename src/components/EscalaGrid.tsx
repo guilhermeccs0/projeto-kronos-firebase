@@ -43,7 +43,14 @@ export const EscalaGrid: React.FC<Props> = ({
       .filter((s) => s.status === ShiftStatus.TRABALHO && s.startTime)
       .map((s) => timeToMinutes(s.startTime));
 
-    if (workStarts.length > 0) return Math.min(...workStarts);
+    if (workStarts.length > 0) {
+      // Usa o horário de entrada predominante da semana (evita que 1 dia pontual de cobertura altere a ordem)
+      const freq = new Map<number, number>();
+      for (const m of workStarts) {
+        freq.set(m, (freq.get(m) ?? 0) + 1);
+      }
+      return Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+    }
 
     const anyStarts = techShifts
       .filter((s) => s.startTime)
