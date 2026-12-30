@@ -9,6 +9,7 @@ import {
   CalendarOff,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Copy,
   Download,
   Eye,
@@ -69,6 +70,7 @@ export function App() {
     generating,
     deleting,
     publishing,
+    applyingLate1830,
     toast,
     setActiveTab,
     setEscalaView,
@@ -81,6 +83,7 @@ export function App() {
     deleteWeek,
     updateWeekWorkMode,
     setMonthPublished,
+    applyLate1830ToMonth,
     showToast,
   } = useKronosStore();
 
@@ -739,6 +742,24 @@ export function App() {
                               >
                                 <CalendarDays className="w-3.5 h-3.5 text-indigo-300" />
                                 Feriado
+                              </button>
+                              <button
+                                type="button"
+                                disabled={applyingLate1830}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      `Aplicar rodízio automático do horário 09:00–18:30 (almoço 13:00) nas semanas de ${MONTH_NAMES[month - 1]}/${year} sem alterar plantões nem folgas?`
+                                    )
+                                  ) {
+                                    applyLate1830ToMonth();
+                                  }
+                                }}
+                                title="Alocar automaticamente 1 técnico em rodízio no horário 09:00–18:30 em cada semana do mês (sem alterar plantões)"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-semibold transition disabled:opacity-50"
+                              >
+                                <Clock className="w-3.5 h-3.5 text-amber-300" />
+                                {applyingLate1830 ? 'Aplicando...' : '09h–18h30'}
                               </button>
                             </>
                           )}

@@ -32,6 +32,8 @@ interface IRotationStats {
   prevSun: number;
   prevHol: number;
   lastWeekendIdx: number;
+  late1830Count: number;
+  lastLate1830Idx: number;
 }
 
 function appendNote(existing: string | null, extra: string): string {
@@ -147,11 +149,18 @@ export function guaranteeWeekFullCoverage(
         const st = timeToMinutes(s.startTime);
         const en = timeToMinutes(s.endTime);
 
-        if (lvl === SkillLevel.NIVEL_1 || (lvl === SkillLevel.NIVEL_2 && hasLevel3Today)) {
+        if (lvl === SkillLevel.NIVEL_1) {
           if (st < 8 * 60) {
             shiftScheduleByDelta(s, 8 * 60 - st);
           } else if (en > 18 * 60) {
             shiftScheduleByDelta(s, 18 * 60 - en);
+          }
+        } else if (lvl === SkillLevel.NIVEL_2 && hasLevel3Today) {
+          // Nível 2 cede apenas as pontas solo (abertura 07h e fechamento 19h); permite horário 09:00–18:30 acompanhado
+          if (st < 8 * 60) {
+            shiftScheduleByDelta(s, 8 * 60 - st);
+          } else if (en > 18 * 60 + 30) {
+            shiftScheduleByDelta(s, 18 * 60 + 30 - en);
           }
         }
       }
@@ -411,6 +420,8 @@ export const scheduleEngineService = {
         prevSun: 0,
         prevHol: 0,
         lastWeekendIdx: -10,
+        late1830Count: 0,
+        lastLate1830Idx: -10,
       });
     }
 
@@ -427,6 +438,7 @@ export const scheduleEngineService = {
         );
         if (relWeekIdx >= 0) continue;
 
+        const prevLateTechs = new Set<string>();
         for (const s of prevWeek.shifts) {
           const st = stats.get(s.technicianId);
           if (!st) continue;
@@ -439,6 +451,15 @@ export const scheduleEngineService = {
             if (relWeekIdx > st.lastWeekendIdx) st.lastWeekendIdx = relWeekIdx;
           } else if (s.status === ShiftStatus.PLANTAO_FERIADO) {
             st.prevHol++;
+          } else if (s.status === ShiftStatus.TRABALHO && s.endTime === '18:30') {
+            prevLateTechs.add(s.technicianId);
+          }
+        }
+        for (const tid of prevLateTechs) {
+          const st = stats.get(tid);
+          if (st) {
+            st.late1830Count++;
+            if (relWeekIdx > st.lastLate1830Idx) st.lastLate1830Idx = relWeekIdx;
           }
         }
       }
@@ -638,6 +659,61 @@ export const scheduleEngineService = {
         }
       }
 
+      // 4. Horário 09:00–18:30 (almoço 13:00): aloca 1 técnico em rodízio semanal (se ninguém já tiver base 18:30)
+      const weekdays = w.dates.slice(0, 5);
+      const alreadyHas1830 = matrizTechs.some((t) => {
+        if (t.id === sundayTech?.id) return false;
+        const baseNet = calculateNetMinutes(
+          t.baseStartTime,
+          t.baseEndTime,
+          t.baseLunchStart,
+          t.baseLunchEnd
+        );
+        const regEnd = baseNet > 510 ? addMinutes(t.baseStartTime, 570) : t.baseEndTime;
+        return regEnd === '18:30' && weekdays.some((d) => !isAbsentOn(t.id, d.date));
+      });
+
+      let late1830TechId: string | null = null;
+      if (!alreadyHas1830) {
+        const lateCandidates = matrizTechs
+          .filter((t) => {
+            if (t.skillLevel < SkillLevel.NIVEL_2) return false;
+            if (t.id === sundayTech?.id) return false;
+            // Não desloca quem já cobre abertura (07h) ou fechamento (19h)
+            if (timeToMinutes(t.baseStartTime) < 8 * 60) return false;
+            if (timeToMinutes(t.baseEndTime) >= 19 * 60) return false;
+            // Precisa estar ativo em pelo menos 3 dias úteis da semana
+            const availDays = weekdays.filter((d) => !isAbsentOn(t.id, d.date)).length;
+            return availDays >= 3;
+          })
+          .sort((a, b) => {
+            // Prioriza quem faz Seg–Sex completo (não folga Qua/Qui por plantão de sábado)
+            const aSat = a.id === satTech1?.id || a.id === satTech2?.id ? 1 : 0;
+            const bSat = b.id === satTech1?.id || b.id === satTech2?.id ? 1 : 0;
+            if (aSat !== bSat) return aSat - bSat;
+
+            const sa = stats.get(a.id)!;
+            const sb = stats.get(b.id)!;
+            const aConsec = wIdx - sa.lastLate1830Idx === 1 ? 1 : 0;
+            const bConsec = wIdx - sb.lastLate1830Idx === 1 ? 1 : 0;
+            if (aConsec !== bConsec) return aConsec - bConsec;
+
+            if (sa.late1830Count !== sb.late1830Count) return sa.late1830Count - sb.late1830Count;
+            if (sa.lastLate1830Idx !== sb.lastLate1830Idx) return sa.lastLate1830Idx - sb.lastLate1830Idx;
+            // Preferência de desempate por quem já entra mais próximo (08:30 antes de 08:00)
+            const startDiff = timeToMinutes(b.baseStartTime) - timeToMinutes(a.baseStartTime);
+            if (startDiff !== 0) return startDiff;
+            return a.name.localeCompare(b.name);
+          });
+
+        if (lateCandidates[0]) {
+          late1830TechId = lateCandidates[0].id;
+          const st = stats.get(late1830TechId)!;
+          st.late1830Count++;
+          st.lastLate1830Idx = wIdx;
+        }
+      }
+
       const shifts = this.buildWeekShifts({
         weekId,
         dates: w.dates,
@@ -646,6 +722,7 @@ export const scheduleEngineService = {
         satTech1Id: satTech1?.id ?? null,
         satTech2Id: satTech2?.id ?? null,
         sunTechId: sundayTech?.id ?? null,
+        late1830TechId,
         absences,
         holidayMap,
         holidayAssignments,
@@ -674,6 +751,7 @@ export const scheduleEngineService = {
     satTech1Id: string | null;
     satTech2Id: string | null;
     sunTechId: string | null;
+    late1830TechId?: string | null;
     absences: IAbsence[];
     holidayMap: Map<string, IHoliday>;
     holidayAssignments: Map<string, { tech1Id: string; tech2Id: string }>;
@@ -686,6 +764,7 @@ export const scheduleEngineService = {
       satTech1Id,
       satTech2Id,
       sunTechId,
+      late1830TechId = null,
       absences,
       holidayMap,
       holidayAssignments,
@@ -700,15 +779,16 @@ export const scheduleEngineService = {
       const isSun = tech.id === sunTechId;
       const isSat1 = tech.id === satTech1Id;
       const isSat2 = tech.id === satTech2Id;
+      const isLate1830 = tech.id === late1830TechId;
 
-      const baseNet = calculateNetMinutes(
-        tech.baseStartTime,
-        tech.baseEndTime,
-        tech.baseLunchStart,
-        tech.baseLunchEnd
-      );
+      const effStartTime = isLate1830 ? '09:00' : tech.baseStartTime;
+      const effLunchStart = isLate1830 ? '13:00' : tech.baseLunchStart;
+      const effLunchEnd = isLate1830 ? '14:00' : tech.baseLunchEnd;
+      const effEndTime = isLate1830 ? '18:30' : tech.baseEndTime;
+
+      const baseNet = calculateNetMinutes(effStartTime, effEndTime, effLunchStart, effLunchEnd);
       const regularEndTime =
-        baseNet > 510 ? addMinutes(tech.baseStartTime, 570) : tech.baseEndTime;
+        baseNet > 510 ? addMinutes(effStartTime, 570) : effEndTime;
 
       const satCompDay = isSat1 ? 3 : isSat2 ? 4 : -1;
 
@@ -893,9 +973,9 @@ export const scheduleEngineService = {
             });
           } else {
             const isFri = d.dayOfWeek === 5;
-            const startTime = isFri ? addMinutes(tech.baseStartTime, 30) : tech.baseStartTime;
-            const ls = tech.baseLunchStart;
-            const le = isFri ? addMinutes(tech.baseLunchEnd, 30) : tech.baseLunchEnd;
+            const startTime = isFri ? addMinutes(effStartTime, 30) : effStartTime;
+            const ls = effLunchStart;
+            const le = isFri ? addMinutes(effLunchEnd, 30) : effLunchEnd;
             shifts.push({
               id: shiftId,
               weekId,
@@ -933,8 +1013,8 @@ export const scheduleEngineService = {
           });
         } else {
           const isFri = d.dayOfWeek === 5;
-          const ls = tech.baseLunchStart;
-          const le = isFri ? addMinutes(tech.baseLunchEnd, 30) : tech.baseLunchEnd;
+          const ls = effLunchStart;
+          const le = isFri ? addMinutes(effLunchEnd, 30) : effLunchEnd;
           shifts.push({
             id: shiftId,
             weekId,
@@ -942,11 +1022,11 @@ export const scheduleEngineService = {
             date: d.date,
             dayOfWeek: d.dayOfWeek,
             status: ShiftStatus.TRABALHO,
-            startTime: tech.baseStartTime,
+            startTime: effStartTime,
             lunchStart: ls,
             lunchEnd: le,
             endTime: regularEndTime,
-            netMinutes: calculateNetMinutes(tech.baseStartTime, regularEndTime, ls, le),
+            netMinutes: calculateNetMinutes(effStartTime, regularEndTime, ls, le),
             isPaidHoliday: false,
             notes: isFri ? 'Sexta: Almoço 1h30' : null,
           });
