@@ -826,11 +826,11 @@ export function App() {
                               <button
                                 type="button"
                                 onClick={handleDeleteWeek}
-                                className="p-2 rounded-xl text-blue-200/75 hover:text-rose-200 hover:bg-rose-500/25 border border-transparent hover:border-rose-300/30 transition"
-                                title={`Remover Semana ${currentWeek.weekNumber}`}
-                                aria-label={`Remover Semana ${currentWeek.weekNumber}`}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-blue-100/80 hover:text-rose-200 hover:bg-rose-500/25 border border-transparent hover:border-rose-300/30 font-semibold transition"
+                                title={`Excluir Semana ${currentWeek.weekNumber}`}
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Excluir semana
                               </button>
                             </>
                           )}
