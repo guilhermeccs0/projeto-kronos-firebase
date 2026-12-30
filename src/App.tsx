@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   BarChart3,
   Building2,
   Calendar,
@@ -7,6 +8,7 @@ import {
   CalendarDays,
   CalendarOff,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Download,
   Eye,
@@ -14,9 +16,11 @@ import {
   Home,
   Image as ImageIcon,
   KeyRound,
+  LayoutGrid,
   LogOut,
   Menu,
   Palmtree,
+  Share2,
   Shield,
   Sparkles,
   Trash2,
@@ -86,6 +90,26 @@ export function App() {
   const [showHolidayModal, setShowHolidayModal] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExportMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [exportMenuOpen]);
 
   useEffect(() => {
     const unsub = initAuth();
@@ -408,9 +432,9 @@ export function App() {
           </div>
         )}
 
-        {/* Barra Superior Exclusiva da Aba Escala (sem título/subtítulo, limpa e alinhada) */}
+        {/* Barra Superior Exclusiva da Aba Escala */}
         {activeTab === 'escala' && (
-          <header className="bg-white border-b border-slate-200/80 px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 sticky top-safe-subheader lg:!top-0 z-20">
+          <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 sticky top-safe-subheader lg:!top-0 z-20">
             <MonthYearPicker year={year} month={month} onChange={setPeriod} align="left" />
 
             {canEdit && (
@@ -419,43 +443,57 @@ export function App() {
                   <button
                     onClick={() => setMonthPublished(!isMonthPublished)}
                     disabled={publishing}
-                    className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition disabled:opacity-50 ${
+                    title={
                       isMonthPublished
-                        ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700'
-                        : 'border-emerald-200 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/25'
+                        ? 'Escala visível para todos — clique para ocultar para revisão'
+                        : 'Escala oculta — clique para liberar para todos os usuários'
+                    }
+                    className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition disabled:opacity-50 ${
+                      isMonthPublished
+                        ? 'border-slate-200 bg-slate-50/80 hover:bg-amber-50 hover:border-amber-200 text-slate-700 hover:text-amber-800'
+                        : 'border-emerald-500 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/25'
                     }`}
                   >
                     {isMonthPublished ? (
                       <>
-                        <EyeOff className="w-4 h-4" />
-                        {publishing ? 'Ocultando...' : 'Ocultar Escala'}
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                        <span>{publishing ? 'Ocultando...' : 'Publicada'}</span>
+                        <span className="text-slate-300">|</span>
+                        <EyeOff className="w-3.5 h-3.5 opacity-75" />
                       </>
                     ) : (
                       <>
                         <Eye className="w-4 h-4" />
-                        {publishing ? 'Liberando...' : 'Liberar Escala'}
+                        <span>{publishing ? 'Liberando...' : 'Liberar Escala'}</span>
                       </>
                     )}
                   </button>
                 )}
-                {weeks.length > 0 && (
-                  <button
-                    onClick={handleDeleteSchedule}
-                    disabled={deleting}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-semibold transition disabled:opacity-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    {deleting ? 'Excluindo...' : 'Excluir Escala'}
-                  </button>
-                )}
+
+                <span className="hidden sm:block w-px h-6 bg-slate-200 mx-0.5" />
+
                 <button
                   onClick={generateSchedule}
                   disabled={generating}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/25 transition disabled:opacity-50"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/25 transition disabled:opacity-50"
                 >
                   <Sparkles className="w-4 h-4" />
                   {generating ? 'Gerando...' : 'Gerar Escala'}
                 </button>
+
+                {weeks.length > 0 && (
+                  <button
+                    onClick={handleDeleteSchedule}
+                    disabled={deleting}
+                    title={`Excluir toda a escala de ${MONTH_NAMES[month - 1]}/${year}`}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-transparent text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs sm:text-sm font-semibold transition disabled:opacity-50"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span className="hidden md:inline">
+                      {deleting ? 'Excluindo...' : 'Excluir'}
+                    </span>
+                  </button>
+                )}
               </div>
             )}
           </header>
@@ -515,11 +553,11 @@ export function App() {
                         </button>
                       </div>
                     )}
-                    {/* Banner Azul em 2 Linhas Organizadas */}
-                    <div className="rounded-2xl bg-gradient-to-r from-[#0B1E3D] via-[#13326B] to-[#1D4ED8] text-white p-4 shadow-lg space-y-3">
-                      {/* Linha 1: Semanas + Alternador Calendário / Cobertura */}
-                      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
-                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
+                    {/* Command Bar da Semana (Redesigned UX) */}
+                    <div className="rounded-2xl bg-gradient-to-br from-[#071630] via-[#0F2A5A] to-[#1A449C] text-white p-4 sm:p-5 shadow-xl shadow-blue-950/15 ring-1 ring-white/10 space-y-4">
+                      {/* Linha 1: Cards de Semanas (2 linhas limpas) + Alternador de Visualização */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
                           {weeks.map((w, idx) => {
                             const active = idx === selectedWeekIdx;
                             const mode = w.workMode ?? (idx % 2 === 0 ? 'HOME_OFFICE' : 'PRESENCIAL');
@@ -528,73 +566,77 @@ export function App() {
                               <button
                                 key={w.id}
                                 onClick={() => setSelectedWeekIdx(idx)}
-                                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                                className={`shrink-0 text-left px-3.5 py-2 rounded-xl transition border ${
                                   active
-                                    ? 'bg-white text-[#0B1E3D] shadow-sm'
-                                    : 'bg-white/10 text-blue-100 hover:bg-white/20'
+                                    ? 'bg-white text-[#0B1E3D] border-white shadow-md shadow-slate-950/20'
+                                    : 'bg-white/[0.07] text-blue-100 border-white/10 hover:bg-white/[0.14] hover:border-white/20'
                                 }`}
                               >
-                                <span>
-                                  Sem {w.weekNumber}{' '}
-                                  <span className="font-normal opacity-80">
-                                    {formatDateShort(w.startDate)}–{formatDateShort(w.endDate)}
+                                <div className="flex items-center justify-between gap-2.5">
+                                  <span className="text-xs font-extrabold tracking-tight">
+                                    Sem {w.weekNumber}
                                   </span>
-                                </span>
-                                <span
-                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${
-                                    isHome
-                                      ? active
-                                        ? 'bg-sky-100 text-sky-800'
-                                        : 'bg-sky-400/25 text-sky-100'
-                                      : active
-                                      ? 'bg-amber-100 text-amber-800'
-                                      : 'bg-amber-400/25 text-amber-100'
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[10px] font-bold ${
+                                      isHome
+                                        ? active
+                                          ? 'text-sky-700'
+                                          : 'text-sky-300'
+                                        : active
+                                        ? 'text-amber-700'
+                                        : 'text-amber-300'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        isHome ? 'bg-sky-400' : 'bg-amber-400'
+                                      }`}
+                                    />
+                                    {isHome ? 'Home' : 'Presencial'}
+                                  </span>
+                                </div>
+                                <div
+                                  className={`text-[11px] font-medium tabular-nums mt-0.5 ${
+                                    active ? 'text-slate-500' : 'text-blue-200/75'
                                   }`}
                                 >
-                                  {isHome ? (
-                                    <>
-                                      <Home className="w-2.5 h-2.5" />
-                                      Home
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Building2 className="w-2.5 h-2.5" />
-                                      Presencial
-                                    </>
-                                  )}
-                                </span>
+                                  {formatDateShort(w.startDate)} – {formatDateShort(w.endDate)}
+                                </div>
                               </button>
                             );
                           })}
                         </div>
 
-                        <div className="flex items-center p-1 rounded-xl bg-white/10 border border-white/15 self-start sm:self-auto">
+                        <div className="inline-flex items-center p-1 rounded-xl bg-black/20 border border-white/10 self-start sm:self-auto shrink-0">
                           <button
                             onClick={() => setEscalaView('grade')}
-                            className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                               escalaView === 'grade'
-                                ? 'bg-white text-[#0B1E3D]'
-                                : 'text-blue-100 hover:text-white'
+                                ? 'bg-white text-[#0B1E3D] shadow-xs'
+                                : 'text-blue-100/85 hover:text-white'
                             }`}
                           >
+                            <LayoutGrid className="w-3.5 h-3.5" />
                             Calendário
                           </button>
                           <button
                             onClick={() => setEscalaView('cobertura')}
-                            className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                               escalaView === 'cobertura'
-                                ? 'bg-white text-[#0B1E3D]'
-                                : 'text-blue-100 hover:text-white'
+                                ? 'bg-white text-[#0B1E3D] shadow-xs'
+                                : 'text-blue-100/85 hover:text-white'
                             }`}
                           >
+                            <Activity className="w-3.5 h-3.5" />
                             Cobertura
                           </button>
                         </div>
                       </div>
 
-                      {/* Linha 2: Resumo + Ações Unificadas */}
-                      <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <div className="flex flex-wrap items-center gap-3">
+                      {/* Linha 2: Contexto da Semana (Esq) + Ações Agrupadas (Dir) */}
+                      <div className="pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        {/* Esquerda: Modalidade + Cobertura + Plantonistas */}
+                        <div className="flex flex-wrap items-center gap-2.5">
                           {(() => {
                             const curMode =
                               currentWeek.workMode ??
@@ -603,16 +645,16 @@ export function App() {
                             if (canEdit) {
                               return (
                                 <div
-                                  className="inline-flex items-center p-0.5 rounded-full bg-white/10 border border-white/20"
-                                  title="Alterar modalidade da semana"
+                                  className="inline-flex items-center p-0.5 rounded-xl bg-black/20 border border-white/15"
+                                  title="Alternar modalidade da semana"
                                 >
                                   <button
                                     type="button"
                                     onClick={() => updateWeekWorkMode(currentWeek.id, 'HOME_OFFICE')}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
                                       isHome
-                                        ? 'bg-sky-400 text-[#0B1E3D] shadow-xs'
-                                        : 'text-blue-100 hover:text-white'
+                                        ? 'bg-sky-400 text-[#071630] shadow-xs'
+                                        : 'text-blue-100/80 hover:text-white'
                                     }`}
                                   >
                                     <Home className="w-3 h-3" />
@@ -621,10 +663,10 @@ export function App() {
                                   <button
                                     type="button"
                                     onClick={() => updateWeekWorkMode(currentWeek.id, 'PRESENCIAL')}
-                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
                                       !isHome
-                                        ? 'bg-amber-400 text-[#0B1E3D] shadow-xs'
-                                        : 'text-blue-100 hover:text-white'
+                                        ? 'bg-amber-400 text-[#071630] shadow-xs'
+                                        : 'text-blue-100/80 hover:text-white'
                                     }`}
                                   >
                                     <Building2 className="w-3 h-3" />
@@ -635,46 +677,57 @@ export function App() {
                             }
                             return (
                               <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold border ${
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold border ${
                                   isHome
-                                    ? 'bg-sky-400/20 border-sky-300/40 text-sky-100'
-                                    : 'bg-amber-400/20 border-amber-300/40 text-amber-100'
+                                    ? 'bg-sky-400/15 border-sky-300/35 text-sky-100'
+                                    : 'bg-amber-400/15 border-amber-300/35 text-amber-100'
                                 }`}
                               >
                                 {isHome ? (
                                   <>
                                     <Home className="w-3.5 h-3.5" />
-                                    Semana Home Office
+                                    Home Office
                                   </>
                                 ) : (
                                   <>
                                     <Building2 className="w-3.5 h-3.5" />
-                                    Semana Presencial
+                                    Presencial
                                   </>
                                 )}
                               </span>
                             );
                           })()}
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">
+
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-bold">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             100% Coberto
                           </span>
-                          <span>
-                            <strong className="text-sky-300">Sáb:</strong>{' '}
-                            {weekSummary.satNames.join(' • ') || '—'}
-                          </span>
-                          <span>
-                            <strong className="text-amber-300">Dom:</strong>{' '}
-                            {weekSummary.sunName || '—'}
-                          </span>
-                          {weekSummary.vacNames.length > 0 && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/35 text-amber-200 font-semibold">
-                              <Palmtree className="w-3 h-3" />
-                              {weekSummary.vacNames.join(', ')}
+
+                          <span className="hidden md:inline-block h-4 w-px bg-white/15" />
+
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10">
+                              <span className="text-sky-300 font-bold">Sáb</span>
+                              <span className="font-semibold text-white/95">
+                                {weekSummary.satNames.join(' • ') || '—'}
+                              </span>
                             </span>
-                          )}
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10">
+                              <span className="text-amber-300 font-bold">Dom</span>
+                              <span className="font-semibold text-white/95">
+                                {weekSummary.sunName || '—'}
+                              </span>
+                            </span>
+                            {weekSummary.vacNames.length > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200 font-semibold">
+                                <Palmtree className="w-3 h-3" />
+                                {weekSummary.vacNames.join(', ')}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
+                        {/* Direita: Editar | Exportar ▾ | Remover Semana */}
                         <div className="flex flex-wrap items-center gap-1.5">
                           {canEdit && (
                             <>
@@ -682,49 +735,115 @@ export function App() {
                                 onClick={() => setShowOnCallModal(true)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-semibold transition"
                               >
-                                <CalendarCheck className="w-3.5 h-3.5" />
+                                <CalendarCheck className="w-3.5 h-3.5 text-sky-300" />
                                 Plantões
                               </button>
                               <button
                                 onClick={() => setShowHolidayModal(true)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-semibold transition"
                               >
-                                <CalendarDays className="w-3.5 h-3.5" />
+                                <CalendarDays className="w-3.5 h-3.5 text-indigo-300" />
                                 Feriado
-                              </button>
-                              <button
-                                onClick={handleDeleteWeek}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/30 text-rose-100 font-semibold transition"
-                                title="Remover apenas esta semana"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                Remover Sem {currentWeek.weekNumber}
                               </button>
                             </>
                           )}
-                          <button
-                            onClick={handleExportImage}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-semibold transition"
-                          >
-                            <ImageIcon className="w-3.5 h-3.5" />
-                            Imagem
-                          </button>
-                          <button
-                            onClick={handleCopyWhatsApp}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-semibold transition"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                            WhatsApp
-                          </button>
-                          <button
-                            onClick={() =>
-                              exportService.exportMonthToExcel(weeks, techMap, year, month)
-                            }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-semibold transition"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            Excel
-                          </button>
+
+                          {/* Menu Agrupado de Exportação */}
+                          <div ref={exportMenuRef} className="relative">
+                            <button
+                              type="button"
+                              onClick={() => setExportMenuOpen((v) => !v)}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold transition ${
+                                exportMenuOpen
+                                  ? 'bg-white text-[#0B1E3D] border-white shadow-sm'
+                                  : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
+                              }`}
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                              Exportar
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 transition-transform ${
+                                  exportMenuOpen ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </button>
+
+                            {exportMenuOpen && (
+                              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white text-slate-800 border border-slate-200 shadow-xl shadow-slate-950/20 p-1.5 z-40">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setExportMenuOpen(false);
+                                    handleExportImage();
+                                  }}
+                                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-left transition"
+                                >
+                                  <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                                    <ImageIcon className="w-4 h-4" />
+                                  </span>
+                                  <div>
+                                    <p className="text-xs font-bold text-slate-900">Imagem PNG</p>
+                                    <p className="text-[11px] text-slate-500">
+                                      Card visual da semana
+                                    </p>
+                                  </div>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setExportMenuOpen(false);
+                                    handleCopyWhatsApp();
+                                  }}
+                                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-left transition"
+                                >
+                                  <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                    <Copy className="w-4 h-4" />
+                                  </span>
+                                  <div>
+                                    <p className="text-xs font-bold text-slate-900">WhatsApp</p>
+                                    <p className="text-[11px] text-slate-500">
+                                      Copiar resumo em texto
+                                    </p>
+                                  </div>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setExportMenuOpen(false);
+                                    exportService.exportMonthToExcel(weeks, techMap, year, month);
+                                  }}
+                                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 text-left transition"
+                                >
+                                  <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                    <Download className="w-4 h-4" />
+                                  </span>
+                                  <div>
+                                    <p className="text-xs font-bold text-slate-900">
+                                      Planilha Excel
+                                    </p>
+                                    <p className="text-[11px] text-slate-500">
+                                      Mês completo (.xlsx)
+                                    </p>
+                                  </div>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          {canEdit && (
+                            <>
+                              <span className="h-4 w-px bg-white/15 mx-0.5" />
+                              <button
+                                type="button"
+                                onClick={handleDeleteWeek}
+                                className="p-2 rounded-xl text-blue-200/75 hover:text-rose-200 hover:bg-rose-500/25 border border-transparent hover:border-rose-300/30 transition"
+                                title={`Remover Semana ${currentWeek.weekNumber}`}
+                                aria-label={`Remover Semana ${currentWeek.weekNumber}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
