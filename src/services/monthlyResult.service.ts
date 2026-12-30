@@ -1,4 +1,4 @@
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { getFirebaseDb } from '../config/firebase';
 import { TeamType } from '../enums';
 import {
@@ -168,6 +168,7 @@ export function createDefaultMonthlyResult(
       winnerIds: [],
       winnerNames: [],
     },
+    published: false,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -221,11 +222,18 @@ export const monthlyResultService = {
         winnerNames: result.raffle.winnerNames || [],
         ...(result.raffle.drawnAt ? { drawnAt: result.raffle.drawnAt } : {}),
       },
+      published: result.published ?? false,
       updatedAt: new Date().toISOString(),
       ...(result.updatedBy ? { updatedBy: result.updatedBy } : {}),
     };
     await setDoc(doc(db, RESULTS_COL, id), payload);
     return { id, ...payload };
+  },
+
+  async setPublished(year: number, month: number, published: boolean): Promise<void> {
+    const db = getFirebaseDb();
+    const id = getMonthDocId(year, month);
+    await updateDoc(doc(db, RESULTS_COL, id), { published });
   },
 
   async remove(year: number, month: number): Promise<void> {

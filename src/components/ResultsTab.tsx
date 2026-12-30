@@ -5,6 +5,7 @@ import {
   Copy,
   Dices,
   Eye,
+  EyeOff,
   Gift,
   Image as ImageIcon,
   Lock,
@@ -51,14 +52,18 @@ export const ResultsTab: React.FC = () => {
     raffleCooldown,
     loadingResult,
     savingResult,
+    publishingResult,
     setPeriod,
     loadMonthlyResult,
     saveMonthlyResult,
+    setMonthlyResultPublished,
     deleteMonthlyResult,
     showToast,
   } = useKronosStore();
 
+  const isAdmin = user?.role === UserRole.ADMIN;
   const canEdit = user?.role === UserRole.ADMIN || user?.role === UserRole.GESTOR;
+  const isResultPublished = Boolean(monthlyResult && monthlyResult.published !== false);
 
   const [draft, setDraft] = useState<IMonthlyResult | null>(null);
   const [isDirty, setIsDirty] = useState(false);
@@ -382,45 +387,80 @@ export const ResultsTab: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setShowPreview((v) => !v)}
-            disabled={!draft}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition disabled:opacity-50"
-          >
-            <Eye className="w-4 h-4" />
-            {showPreview ? 'Ocultar Prévia' : 'Prévia Texto'}
-          </button>
+          {isAdmin && monthlyResult && (
+            <button
+              onClick={() => setMonthlyResultPublished(!isResultPublished)}
+              disabled={publishingResult}
+              title={
+                isResultPublished
+                  ? 'Resultado visível para todos — clique para ocultar para revisão'
+                  : 'Resultado oculto — clique para liberar para todos os usuários'
+              }
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition disabled:opacity-50 ${
+                isResultPublished
+                  ? 'border-slate-200 bg-slate-50/80 hover:bg-amber-50 hover:border-amber-200 text-slate-700 hover:text-amber-800'
+                  : 'border-emerald-500 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/25'
+              }`}
+            >
+              {isResultPublished ? (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                  <span>{publishingResult ? 'Ocultando...' : 'Publicado'}</span>
+                  <span className="text-slate-300">|</span>
+                  <EyeOff className="w-3.5 h-3.5 opacity-75" />
+                </>
+              ) : (
+                <>
+                  <Eye className="w-4 h-4" />
+                  <span>{publishingResult ? 'Liberando...' : 'Liberar Resultado'}</span>
+                </>
+              )}
+            </button>
+          )}
 
-          <button
-            onClick={handleCopyMessage}
-            disabled={!draft}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition disabled:opacity-50"
-          >
-            <Copy className="w-4 h-4" />
-            Copiar Mensagem
-          </button>
+          {(isAdmin || isResultPublished) && (
+            <>
+              <button
+                onClick={() => setShowPreview((v) => !v)}
+                disabled={!draft}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition disabled:opacity-50"
+              >
+                <Eye className="w-4 h-4" />
+                {showPreview ? 'Ocultar Prévia' : 'Prévia Texto'}
+              </button>
 
-          <button
-            onClick={handleExportPng}
-            disabled={!draft}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition disabled:opacity-50"
-          >
-            <ImageIcon className="w-4 h-4" />
-            Baixar PNG
-          </button>
+              <button
+                onClick={handleCopyMessage}
+                disabled={!draft}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition disabled:opacity-50"
+              >
+                <Copy className="w-4 h-4" />
+                Copiar Mensagem
+              </button>
 
-          {canEdit && monthlyResult && (
+              <button
+                onClick={handleExportPng}
+                disabled={!draft}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition disabled:opacity-50"
+              >
+                <ImageIcon className="w-4 h-4" />
+                Baixar PNG
+              </button>
+            </>
+          )}
+
+          {canEdit && monthlyResult && (isAdmin || isResultPublished) && (
             <button
               onClick={handleDeleteSaved}
               disabled={savingResult}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-transparent text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold transition disabled:opacity-50"
               title="Excluir resultado salvo deste mês"
             >
               <Trash2 className="w-4 h-4" />
             </button>
           )}
 
-          {canEdit && (
+          {canEdit && (isAdmin || isResultPublished) && (
             <button
               onClick={handleSave}
               disabled={!draft || savingResult}
@@ -432,6 +472,34 @@ export const ResultsTab: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Aviso de revisão para Administradores quando o resultado está oculto */}
+      {isAdmin && monthlyResult && !isResultPublished && (
+        <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 flex items-center gap-2 text-xs text-amber-900 font-semibold">
+          <EyeOff className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            Este resultado está <strong>oculto</strong> para os demais usuários (visível apenas para
+            Administradores).
+          </span>
+        </div>
+      )}
+
+      {/* Bloqueio de visualização para não-Administradores enquanto oculto ou não liberado */}
+      {!isAdmin && !isResultPublished ? (
+        <div className="bg-white rounded-2xl border border-amber-200/80 p-10 sm:p-12 text-center space-y-3 shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+            <EyeOff className="w-6 h-6" />
+          </div>
+          <h3 className="text-lg font-bold text-slate-900">
+            Resultado de {MONTH_NAMES[month - 1]}/{year} em revisão
+          </h3>
+          <p className="text-sm text-slate-500 max-w-md mx-auto">
+            O resultado e a premiação deste mês ainda estão ocultos para revisão da administração e
+            serão liberados para visualização em breve.
+          </p>
+        </div>
+      ) : (
+        <>
 
       {/* Prévia da Mensagem (Teams / WhatsApp) */}
       {showPreview && draft && (
@@ -1053,6 +1121,8 @@ export const ResultsTab: React.FC = () => {
               </div>
             </div>
           </section>
+        </>
+      )}
         </>
       )}
     </div>

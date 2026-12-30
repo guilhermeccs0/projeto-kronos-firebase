@@ -40,6 +40,7 @@ export interface IMonthlyResult {
   teamCriteria: ITeamCriterion[];
   extraAwardsOverride?: Partial<Record<TechnicianRoleTier, string>>;
   raffle: IRaffleResult;
+  published?: boolean;
   updatedAt: string;
   updatedBy?: string;
 }

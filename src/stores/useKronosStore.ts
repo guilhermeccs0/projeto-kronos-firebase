@@ -62,6 +62,7 @@ interface IKronosState {
   loading: boolean;
   loadingResult: boolean;
   savingResult: boolean;
+  publishingResult: boolean;
   generating: boolean;
   deleting: boolean;
   publishing: boolean;
@@ -117,6 +118,7 @@ interface IKronosState {
   // Resultados & Premiação Mensal
   loadMonthlyResult: (year?: number, month?: number) => Promise<void>;
   saveMonthlyResult: (result: IMonthlyResult) => Promise<void>;
+  setMonthlyResultPublished: (published: boolean) => Promise<void>;
   deleteMonthlyResult: (year: number, month: number) => Promise<void>;
 }
 
@@ -144,6 +146,7 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
   loading: false,
   loadingResult: false,
   savingResult: false,
+  publishingResult: false,
   generating: false,
   deleting: false,
   publishing: false,
@@ -566,11 +569,36 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
     try {
       const saved = await monthlyResultService.save(result);
       set({ monthlyResult: saved });
-      get().showToast('success', 'Resultado mensal salvo com sucesso!');
+      get().showToast(
+        'success',
+        saved.published === false
+          ? 'Resultado salvo (oculto para revisão). Libere quando estiver pronto!'
+          : 'Resultado mensal salvo com sucesso!'
+      );
     } catch (err: any) {
       get().showToast('error', err?.message || 'Erro ao salvar resultado mensal.');
     } finally {
       set({ savingResult: false });
+    }
+  },
+
+  setMonthlyResultPublished: async (published) => {
+    const { year, month, monthlyResult } = get();
+    if (!monthlyResult) return;
+    set({ publishingResult: true });
+    try {
+      await monthlyResultService.setPublished(year, month, published);
+      set({ monthlyResult: { ...monthlyResult, published } });
+      get().showToast(
+        'success',
+        published
+          ? 'Resultado liberado para visualização de todos os usuários!'
+          : 'Resultado ocultado (visível apenas para Administradores).'
+      );
+    } catch (err: any) {
+      get().showToast('error', err?.message || 'Erro ao atualizar visibilidade do resultado.');
+    } finally {
+      set({ publishingResult: false });
     }
   },
 
