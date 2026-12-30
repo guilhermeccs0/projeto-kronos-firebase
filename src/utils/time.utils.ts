@@ -102,6 +102,14 @@ export function getMonthWeeks(year: number, month: number): Array<{
   const currentMonday = new Date(firstDay);
   currentMonday.setUTCDate(firstDay.getUTCDate() + offsetToMonday);
 
+  // Regra de pertencimento (ISO): a semana pertence ao mês em que cai a Quinta-feira (>= 4 dias no mês).
+  // Se o dia 1º cair na Sexta, Sábado ou Domingo, a semana anterior já pertence ao mês anterior.
+  const firstThu = new Date(currentMonday);
+  firstThu.setUTCDate(currentMonday.getUTCDate() + 3);
+  if (firstThu.getUTCMonth() + 1 !== month) {
+    currentMonday.setUTCDate(currentMonday.getUTCDate() + 7);
+  }
+
   const weeks: Array<{
     weekNumber: number;
     startDate: string;
@@ -119,19 +127,14 @@ export function getMonthWeeks(year: number, month: number): Array<{
       dates.push({ date: dStr, dayOfWeek: dObj.getUTCDay() });
     }
     const endStr = dates[6].date;
-
-    const monMonth = parseISODate(startStr).getUTCMonth() + 1;
     const thuMonth = parseISODate(dates[3].date).getUTCMonth() + 1;
 
-    if (weekNumber === 1 || monMonth === month || thuMonth === month) {
-      if (weekNumber > 1 && monMonth !== month && thuMonth !== month) break;
-      weeks.push({ weekNumber, startDate: startStr, endDate: endStr, dates });
-      weekNumber++;
-      currentMonday.setUTCDate(currentMonday.getUTCDate() + 7);
-      if (weekNumber > 5) break;
-    } else {
-      break;
-    }
+    if (thuMonth !== month) break;
+
+    weeks.push({ weekNumber, startDate: startStr, endDate: endStr, dates });
+    weekNumber++;
+    currentMonday.setUTCDate(currentMonday.getUTCDate() + 7);
+    if (weekNumber > 5) break;
   }
 
   return weeks;

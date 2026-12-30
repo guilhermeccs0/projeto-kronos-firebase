@@ -29,6 +29,7 @@ export interface IScheduleWeek {
   startDate: DateISO;
   endDate: DateISO;
   workMode?: WeekWorkMode;
+  published?: boolean;
   shifts: IShiftEntry[];
 }
 

@@ -376,13 +376,24 @@ export const scheduleService = {
         startDate: week.startDate,
         endDate: week.endDate,
         workMode: week.workMode ?? 'HOME_OFFICE',
+        published: false,
         shifts: stripTechnicianFromShifts(week.shifts),
       });
     }
     await batch.commit();
 
     const techMap = new Map(technicians.map((t) => [t.id, t]));
-    return generated.map((w) => hydrateWeek(w, techMap));
+    return generated.map((w) => hydrateWeek({ ...w, published: false }, techMap));
+  },
+
+  async setMonthPublished(year: number, month: number, published: boolean): Promise<void> {
+    const db = getFirebaseDb();
+    const snap = await getDocs(
+      query(collection(db, WEEKS_COL), where('year', '==', year), where('month', '==', month))
+    );
+    const batch = writeBatch(db);
+    snap.docs.forEach((d) => batch.update(d.ref, { published }));
+    await batch.commit();
   },
 
   async deleteMonth(year: number, month: number): Promise<void> {

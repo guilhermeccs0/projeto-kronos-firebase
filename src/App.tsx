@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   Home,
   Image as ImageIcon,
   KeyRound,
@@ -62,6 +64,7 @@ export function App() {
     loading,
     generating,
     deleting,
+    publishing,
     toast,
     setActiveTab,
     setEscalaView,
@@ -71,6 +74,7 @@ export function App() {
     loadAllData,
     generateSchedule,
     deleteSchedule,
+    setMonthPublished,
     showToast,
   } = useKronosStore();
 
@@ -96,6 +100,7 @@ export function App() {
   }, [user, loadAllData]);
 
   const currentWeek = weeks[selectedWeekIdx] || null;
+  const isMonthPublished = weeks.length > 0 && weeks.every((w) => w.published !== false);
 
   const weekSummary = useMemo(() => {
     if (!currentWeek) return { satNames: [] as string[], sunName: '', vacNames: [] as string[] };
@@ -393,7 +398,30 @@ export function App() {
             <MonthYearPicker year={year} month={month} onChange={setPeriod} align="left" />
 
             {canEdit && (
-              <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                {isAdmin && weeks.length > 0 && (
+                  <button
+                    onClick={() => setMonthPublished(!isMonthPublished)}
+                    disabled={publishing}
+                    className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition disabled:opacity-50 ${
+                      isMonthPublished
+                        ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-700'
+                        : 'border-emerald-200 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/25'
+                    }`}
+                  >
+                    {isMonthPublished ? (
+                      <>
+                        <EyeOff className="w-4 h-4" />
+                        {publishing ? 'Ocultando...' : 'Ocultar Escala'}
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-4 h-4" />
+                        {publishing ? 'Liberando...' : 'Liberar Escala'}
+                      </>
+                    )}
+                  </button>
+                )}
                 {weeks.length > 0 && (
                   <button
                     onClick={handleDeleteSchedule}
@@ -435,9 +463,42 @@ export function App() {
                     semanas com 100% de cobertura, rodízio justo e respeito ao nível técnico.
                   </p>
                 </div>
+              ) : !isAdmin && !isMonthPublished ? (
+                <div className="bg-white rounded-2xl border border-amber-200/80 p-10 sm:p-12 text-center space-y-3 shadow-xs">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+                    <EyeOff className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    Escala de {MONTH_NAMES[month - 1]}/{year} em revisão
+                  </h3>
+                  <p className="text-sm text-slate-500 max-w-md mx-auto">
+                    A escala deste mês ainda está oculta para revisão da administração e será
+                    liberada para visualização em breve.
+                  </p>
+                </div>
               ) : (
                 currentWeek && (
                   <>
+                    {/* Aviso de revisão para Administradores quando a escala está oculta */}
+                    {isAdmin && !isMonthPublished && (
+                      <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+                        <div className="flex items-center gap-2 font-semibold">
+                          <EyeOff className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span>
+                            Esta escala está <strong>oculta</strong> para os demais usuários
+                            (visível apenas para Administradores).
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => setMonthPublished(true)}
+                          disabled={publishing}
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition disabled:opacity-50"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          Liberar agora
+                        </button>
+                      </div>
+                    )}
                     {/* Banner Azul em 2 Linhas Organizadas */}
                     <div className="rounded-2xl bg-gradient-to-r from-[#0B1E3D] via-[#13326B] to-[#1D4ED8] text-white p-4 shadow-lg space-y-3">
                       {/* Linha 1: Semanas + Alternador Calendário / Cobertura */}

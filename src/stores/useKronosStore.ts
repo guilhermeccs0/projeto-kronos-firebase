@@ -63,6 +63,7 @@ interface IKronosState {
   savingResult: boolean;
   generating: boolean;
   deleting: boolean;
+  publishing: boolean;
   importingHolidays: boolean;
   toast: IToastMessage | null;
 
@@ -80,6 +81,7 @@ interface IKronosState {
   // Escala
   generateSchedule: () => Promise<void>;
   deleteSchedule: () => Promise<void>;
+  setMonthPublished: (published: boolean) => Promise<void>;
   updateShift: (weekId: string, shiftId: string, payload: ShiftUpdatePayload) => Promise<void>;
   updateWeekTechHours: (payload: WeekHoursPayload) => Promise<void>;
   swapWeekTechHours: (payload: SwapWeekHoursPayload) => Promise<void>;
@@ -141,6 +143,7 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
   savingResult: false,
   generating: false,
   deleting: false,
+  publishing: false,
   importingHolidays: false,
   toast: null,
 
@@ -222,7 +225,10 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
       const weeks = await scheduleService.generateMonth(year, month);
       const hrRows = hrReportService.buildMonthlyReport(weeks, technicians, year, month);
       set({ weeks, hrRows, selectedWeekIdx: 0 });
-      get().showToast('success', 'Escala gerada com 100% de cobertura horária!');
+      get().showToast(
+        'success',
+        'Escala gerada (oculta para revisão). Libere quando estiver pronta!'
+      );
     } catch (err: any) {
       get().showToast('error', err?.message || 'Erro ao gerar escala.');
     } finally {
@@ -242,6 +248,25 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
       get().showToast('error', err?.message || 'Erro ao excluir escala.');
     } finally {
       set({ deleting: false });
+    }
+  },
+
+  setMonthPublished: async (published) => {
+    const { year, month, weeks } = get();
+    set({ publishing: true });
+    try {
+      await scheduleService.setMonthPublished(year, month, published);
+      set({ weeks: weeks.map((w) => ({ ...w, published })) });
+      get().showToast(
+        'success',
+        published
+          ? 'Escala liberada para visualização de todos os usuários!'
+          : 'Escala ocultada (visível apenas para Administradores).'
+      );
+    } catch (err: any) {
+      get().showToast('error', err?.message || 'Erro ao atualizar visibilidade da escala.');
+    } finally {
+      set({ publishing: false });
     }
   },
 
