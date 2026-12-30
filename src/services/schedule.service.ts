@@ -6,6 +6,7 @@ import {
   getDocs,
   query,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -18,6 +19,7 @@ import {
   IShiftEntry,
   ITechnician,
   IWeekDateItem,
+  WeekWorkMode,
 } from '../interfaces';
 import {
   DateISO,
@@ -394,6 +396,44 @@ export const scheduleService = {
     const batch = writeBatch(db);
     snap.docs.forEach((d) => batch.update(d.ref, { published }));
     await batch.commit();
+  },
+
+  async updateWeekWorkMode(weekId: string, workMode: WeekWorkMode): Promise<void> {
+    const db = getFirebaseDb();
+    await updateDoc(doc(db, WEEKS_COL, weekId), { workMode });
+  },
+
+  async deleteWeek(weekId: string, year: number, month: number): Promise<IScheduleWeek[]> {
+    const db = getFirebaseDb();
+    await deleteDoc(doc(db, WEEKS_COL, weekId));
+
+    const [snap, technicians] = await Promise.all([
+      getDocs(
+        query(collection(db, WEEKS_COL), where('year', '==', year), where('month', '==', month))
+      ),
+      technicianService.list(),
+    ]);
+
+    const remaining = snap.docs
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<IScheduleWeek, 'id'>) }))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+    const batch = writeBatch(db);
+    let needsRenumber = false;
+    remaining.forEach((w, idx) => {
+      const nextNum = idx + 1;
+      if (w.weekNumber !== nextNum) {
+        w.weekNumber = nextNum;
+        batch.update(doc(db, WEEKS_COL, w.id), { weekNumber: nextNum });
+        needsRenumber = true;
+      }
+    });
+    if (needsRenumber) {
+      await batch.commit();
+    }
+
+    const techMap = new Map(technicians.map((t) => [t.id, t]));
+    return remaining.map((w) => hydrateWeek(w, techMap));
   },
 
   async deleteMonth(year: number, month: number): Promise<void> {

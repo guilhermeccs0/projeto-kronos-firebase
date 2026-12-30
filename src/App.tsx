@@ -74,6 +74,8 @@ export function App() {
     loadAllData,
     generateSchedule,
     deleteSchedule,
+    deleteWeek,
+    updateWeekWorkMode,
     setMonthPublished,
     showToast,
   } = useKronosStore();
@@ -204,6 +206,20 @@ export function App() {
       return;
     }
     await deleteSchedule();
+  };
+
+  const handleDeleteWeek = async () => {
+    if (!currentWeek) return;
+    if (
+      !window.confirm(
+        `Deseja remover a Semana ${currentWeek.weekNumber} (${formatDateShort(
+          currentWeek.startDate
+        )} a ${formatDateShort(currentWeek.endDate)}) desta escala?`
+      )
+    ) {
+      return;
+    }
+    await deleteWeek(currentWeek.id);
   };
 
   const activeNavItem = navItems.find((item) => item.id === activeTab);
@@ -584,6 +600,39 @@ export function App() {
                               currentWeek.workMode ??
                               (selectedWeekIdx % 2 === 0 ? 'HOME_OFFICE' : 'PRESENCIAL');
                             const isHome = curMode === 'HOME_OFFICE';
+                            if (canEdit) {
+                              return (
+                                <div
+                                  className="inline-flex items-center p-0.5 rounded-full bg-white/10 border border-white/20"
+                                  title="Alterar modalidade da semana"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => updateWeekWorkMode(currentWeek.id, 'HOME_OFFICE')}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                                      isHome
+                                        ? 'bg-sky-400 text-[#0B1E3D] shadow-xs'
+                                        : 'text-blue-100 hover:text-white'
+                                    }`}
+                                  >
+                                    <Home className="w-3 h-3" />
+                                    Home
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateWeekWorkMode(currentWeek.id, 'PRESENCIAL')}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                                      !isHome
+                                        ? 'bg-amber-400 text-[#0B1E3D] shadow-xs'
+                                        : 'text-blue-100 hover:text-white'
+                                    }`}
+                                  >
+                                    <Building2 className="w-3 h-3" />
+                                    Presencial
+                                  </button>
+                                </div>
+                              );
+                            }
                             return (
                               <span
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold border ${
@@ -642,6 +691,14 @@ export function App() {
                               >
                                 <CalendarDays className="w-3.5 h-3.5" />
                                 Feriado
+                              </button>
+                              <button
+                                onClick={handleDeleteWeek}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/30 text-rose-100 font-semibold transition"
+                                title="Remover apenas esta semana"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Remover Sem {currentWeek.weekNumber}
                               </button>
                             </>
                           )}

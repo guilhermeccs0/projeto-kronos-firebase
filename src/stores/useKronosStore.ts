@@ -14,6 +14,7 @@ import {
   IUpdateTechnicianInput,
   IUpdateUserInput,
   IUserProfile,
+  WeekWorkMode,
 } from '../interfaces';
 import {
   absenceService,
@@ -81,6 +82,8 @@ interface IKronosState {
   // Escala
   generateSchedule: () => Promise<void>;
   deleteSchedule: () => Promise<void>;
+  deleteWeek: (weekId: string) => Promise<void>;
+  updateWeekWorkMode: (weekId: string, workMode: WeekWorkMode) => Promise<void>;
   setMonthPublished: (published: boolean) => Promise<void>;
   updateShift: (weekId: string, shiftId: string, payload: ShiftUpdatePayload) => Promise<void>;
   updateWeekTechHours: (payload: WeekHoursPayload) => Promise<void>;
@@ -248,6 +251,39 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
       get().showToast('error', err?.message || 'Erro ao excluir escala.');
     } finally {
       set({ deleting: false });
+    }
+  },
+
+  deleteWeek: async (weekId) => {
+    const { year, month, technicians } = get();
+    try {
+      const weeks = await scheduleService.deleteWeek(weekId, year, month);
+      const hrRows = hrReportService.buildMonthlyReport(weeks, technicians, year, month);
+      set((state) => ({
+        weeks,
+        hrRows,
+        selectedWeekIdx: Math.min(state.selectedWeekIdx, Math.max(0, weeks.length - 1)),
+      }));
+      get().showToast('success', 'Semana removida da escala.');
+    } catch (err: any) {
+      get().showToast('error', err?.message || 'Erro ao remover semana.');
+    }
+  },
+
+  updateWeekWorkMode: async (weekId, workMode) => {
+    try {
+      await scheduleService.updateWeekWorkMode(weekId, workMode);
+      set((state) => ({
+        weeks: state.weeks.map((w) => (w.id === weekId ? { ...w, workMode } : w)),
+      }));
+      get().showToast(
+        'success',
+        workMode === 'HOME_OFFICE'
+          ? 'Semana definida como Home Office.'
+          : 'Semana definida como Presencial.'
+      );
+    } catch (err: any) {
+      get().showToast('error', err?.message || 'Erro ao alterar modalidade da semana.');
     }
   },
 
