@@ -66,7 +66,6 @@ interface IKronosState {
   generating: boolean;
   deleting: boolean;
   publishing: boolean;
-  applyingLate1830: boolean;
   importingHolidays: boolean;
   toast: IToastMessage | null;
 
@@ -87,7 +86,6 @@ interface IKronosState {
   deleteWeek: (weekId: string) => Promise<void>;
   updateWeekWorkMode: (weekId: string, workMode: WeekWorkMode) => Promise<void>;
   setMonthPublished: (published: boolean) => Promise<void>;
-  applyLate1830ToMonth: () => Promise<void>;
   updateShift: (weekId: string, shiftId: string, payload: ShiftUpdatePayload) => Promise<void>;
   updateWeekTechHours: (payload: WeekHoursPayload) => Promise<void>;
   swapWeekTechHours: (payload: SwapWeekHoursPayload) => Promise<void>;
@@ -152,7 +150,6 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
   generating: false,
   deleting: false,
   publishing: false,
-  applyingLate1830: false,
   importingHolidays: false,
   toast: null,
 
@@ -309,24 +306,6 @@ export const useKronosStore = create<IKronosState>((set, get) => ({
       get().showToast('error', err?.message || 'Erro ao atualizar visibilidade da escala.');
     } finally {
       set({ publishing: false });
-    }
-  },
-
-  applyLate1830ToMonth: async () => {
-    const { year, month, technicians } = get();
-    set({ applyingLate1830: true });
-    try {
-      const weeks = await scheduleService.applyLate1830ToMonth(year, month);
-      const hrRows = hrReportService.buildMonthlyReport(weeks, technicians, year, month);
-      set({ weeks, hrRows });
-      get().showToast(
-        'success',
-        'Horário 09:00–18:30 aplicado em rodízio no mês (plantões mantidos)!'
-      );
-    } catch (err: any) {
-      get().showToast('error', err?.message || 'Erro ao aplicar horário 09:00–18:30.');
-    } finally {
-      set({ applyingLate1830: false });
     }
   },
 
